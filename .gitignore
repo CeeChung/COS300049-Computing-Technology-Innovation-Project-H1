@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env/
+
+# Raw + large processed data — regenerate with run_pipeline.py.
+# GitHub rejects files >100 MB, and these are all reproducible.
+dataset/
+*.csv
+*.jsonl
+
+# ...but keep the small clustering result tables (they are tiny and nice to have in the repo)
+!data/cluster_composition.csv
+!data/cluster_descriptions.csv
+!Data processing/data/cluster_composition.csv
+!Data processing/data/cluster_descriptions.csv
+
+# OS / editor
+.DS_Store
+.ipynb_checkpoints/

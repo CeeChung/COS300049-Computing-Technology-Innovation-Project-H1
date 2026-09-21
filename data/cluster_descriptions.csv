@@ -1,0 +1,6 @@
+cluster,size,unusually_high,unusually_low
+0,11899,"mean_word_len (+0.93), avg_syllables_per_word (+0.93), hapax_ratio (+0.87)","flesch_reading_ease (-0.92), stopword_ratio (-0.47), yules_k (-0.41)"
+1,10514,"n_sentences (+0.93), mean_word_len (+0.34), avg_syllables_per_word (+0.31)","ttr (-0.88), hapax_ratio (-0.80), sent_len_mean (-0.37)"
+2,2766,"exclaim_ratio (+2.38), question_ratio (+2.18), flesch_reading_ease (+1.72)","gunning_fog (-1.79), smog_index (-1.73), avg_syllables_per_word (-1.41)"
+3,13785,"flesch_reading_ease (+0.77), stopword_ratio (+0.51), yules_k (+0.31)","avg_syllables_per_word (-0.83), mean_word_len (-0.81), smog_index (-0.71)"
+4,4646,"sent_len_mean (+1.93), sent_len_std (+1.92), sent_len_cv (+1.17)","n_sentences (-0.87), flesch_reading_ease (-0.48), comma_ratio (-0.32)"
