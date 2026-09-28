@@ -1,7 +1,7 @@
 # finetune.py - use DistilBERT for training on AI vs human text
 # Clean data->Split->Tokenize->Configure Trainer->Train->Test Predictions
 # Columns are retained in the prediction file so it can be joined with features.csv and cluster labels by id
-# Run from root: python Modelling/finetune_distilbert.py 
+# Run from root: python Modelling/finetune.py 
 #               --data data/unified_clean.csv --features data/features.csv 
 #               --outdir distilbert-aitext
 
