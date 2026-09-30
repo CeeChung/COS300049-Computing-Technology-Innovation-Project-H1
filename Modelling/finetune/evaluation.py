@@ -1,9 +1,3 @@
-"""Final evaluation, confusion matrix plot and error inspection.
-
-The positive class is AI-generated text. A false positive is human text
-classified as AI; a false negative is AI text classified as human.
-"""
-
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -40,7 +34,7 @@ def evaluate_all(dataset, split_logits, temperature):
     return pd.DataFrame(
         [
             evaluate_split(name, dataset[name]["label"], split_logits[name], temperature)
-            for name in ("train", "validation", "test")
+            for name in ("train", "val", "test")
         ]
     ).set_index("split")
 
@@ -53,7 +47,6 @@ def test_predictions(test_dataset, test_logits, temperature):
 
 
 def plot_confusion_matrix(y_test, y_test_pred, path="distilbert-confmat.svg"):
-    # AI is listed first so the matrix reads TP, FN, FP, TN.
     test_matrix = confusion_matrix(y_test, y_test_pred, labels=[1, 0])
     cell_labels = np.asarray(
         [
@@ -115,8 +108,7 @@ def confident_errors(test_dataset, y_test, y_test_pred, ai_probability, top_n=20
             "actual": np.where(y_test == 1, "AI", "Human"),
             "prediction": np.where(y_test_pred == 1, "AI", "Human"),
             "ai_probability": ai_probability,
-            "source_collection": test_dataset["source_collection"],
-            "generator_model": test_dataset["generator_model"],
+            "generator_model": test_dataset["generator"],
             "text": [text[:300] for text in test_dataset["text"]],
         }
     )
