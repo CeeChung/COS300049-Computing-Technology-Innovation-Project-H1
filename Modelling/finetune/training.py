@@ -1,7 +1,7 @@
 import os
 import numpy as np
 import torch
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, f1_score
 from transformers import (
     AutoModelForSequenceClassification,
     EarlyStoppingCallback,
@@ -16,7 +16,8 @@ LABEL2ID = {"HUMAN": 0, "AI": 1}
 def compute_metrics(eval_prediction):
     logits, labels = eval_prediction
     predictions = np.argmax(logits, axis=1)
-    return {"accuracy": accuracy_score(labels, predictions)}
+    # F1 on the AI class, the same selection metric as the feature-based models
+    return {"accuracy": accuracy_score(labels, predictions), "f1": f1_score(labels, predictions)}
 
 def train(model, RANDOM_STATE, tokenized_dataset, tokenizer, data_collator, resume_checkpoint=False):
     model = AutoModelForSequenceClassification.from_pretrained(
@@ -41,7 +42,7 @@ def train(model, RANDOM_STATE, tokenized_dataset, tokenizer, data_collator, resu
         logging_strategy="steps",
         logging_steps=100,
         load_best_model_at_end=True,
-        metric_for_best_model="accuracy",
+        metric_for_best_model="f1",
         greater_is_better=True,
         save_total_limit=2,
         bf16=use_bf16,
@@ -68,8 +69,8 @@ def train(model, RANDOM_STATE, tokenized_dataset, tokenizer, data_collator, resu
         
     print(f"Resuming from {checkpoint}" if checkpoint else "Starting training from scratch")
     
-    trainer.train(resume_from_checkpoint=resume_checkpoint)
+    trainer.train(resume_from_checkpoint=checkpoint)  # None = start fresh
     print(f"Best checkpoint: {trainer.state.best_model_checkpoint}")
-    print(f"Best validation accuracy: {trainer.state.best_metric:.2%}")
+    print(f"Best validation F1: {trainer.state.best_metric:.2%}")
     return trainer
     

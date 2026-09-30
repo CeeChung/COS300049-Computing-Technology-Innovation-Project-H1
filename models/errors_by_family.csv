@@ -1,0 +1,9 @@
+family,n,recall,false_negative_rate
+Cohere,55,0.7818,0.2182
+Llama,552,0.9239,0.0761
+GPT / ChatGPT,4246,0.9416,0.0584
+PaLM,252,0.9524,0.0476
+Mistral,858,0.9592,0.0408
+Falcon,171,0.9766,0.0234
+Claude,327,0.9817,0.0183
+Other,82,1.0,0.0

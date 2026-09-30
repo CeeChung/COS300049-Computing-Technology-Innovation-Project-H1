@@ -1,0 +1,5 @@
+model,features,test_f1,test_auc,cross_dataset_f1,cross_dataset_auc
+logreg,18 style features,0.8208,0.9292,0.5429,0.6482
+logreg,18 + 2 phrase features,0.8672,0.961,0.5887,0.7156
+xgboost,18 style features,0.9067,0.9801,0.4823,0.5937
+xgboost,18 + 2 phrase features,0.9378,0.9903,0.5939,0.7425

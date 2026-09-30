@@ -45,6 +45,8 @@ def composition(sub: pd.DataFrame, by: str) -> pd.DataFrame:
 def describe_clusters(sub: pd.DataFrame, feature_cols: list[str],
                       top_n: int = 3) -> pd.DataFrame:
     # z-score each cluster mean vs the overall mean; report top +/- deviations
+    # z-score = how many std devs a cluster's mean sits from the overall AI mean;
+    # the largest +/- values are what make that cluster different (the 'missing' side matters too).
     overall_mean = sub[feature_cols].mean()
     overall_std = sub[feature_cols].std().replace(0, 1e-9)
 

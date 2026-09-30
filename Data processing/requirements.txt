@@ -1,8 +1,16 @@
 pandas
 numpy
 scikit-learn
+matplotlib      # analysis figures + cross-generator heatmap
 datasketch      # MinHash + LSH near-duplicate removal
 textstat        # readability formulas
+# input layer (input_adapters.py): Word, PDF, images
+python-docx
+pypdf
+pypdfium2       # renders scanned PDF pages for OCR
+Pillow
+pytesseract     # OCR (needs the Tesseract program installed)
+rapidocr-onnxruntime   # OCR fallback, pip only
 # optional, only with --use-lm (GPT-2 features):
 # torch
 # transformers

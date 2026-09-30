@@ -43,6 +43,7 @@ Use **either** venv or conda — both install the same dependencies.
 python -m venv venv
 venv\Scripts\activate
 pip install -r "Data processing/requirements.txt"
+pip install -r "Modelling/requirements.txt"
 python -m nltk.downloader cmudict
 ```
 
@@ -81,3 +82,65 @@ python "Data processing/run_pipeline.py" \
 Outputs are written to `data/` (unified + cleaned CSVs, feature table, and the
 clustering results). These are regenerated from the raw data, so they are not
 committed to Git. Always run from the same folder so there is only one `data/`.
+
+## Evaluation and analysis figures
+
+Run from the repository root after the pipeline has produced `data/`:
+
+```bash
+# generalisation tests (random / cross-dataset / leave-one-generator-out) + heatmap
+python "Data processing/evaluate_splits.py" --features "data/features.csv" --heatmap "figures/cross_generator_heatmap.png"
+
+# adversarial hard set and robustness (character + paraphrase attacks)
+python "Data processing/build_hard_set.py" --clean "data/unified_clean.csv" --features "data/features.csv"
+
+# data-analysis figures used in the report (add --no-silhouette to skip the slow k scan)
+python "Data processing/figures.py" --features "data/features.csv" --out figures
+```
+
+Figures are written to `figures/`; result tables (`split_results.csv`, `effect_sizes.csv`, ...) are
+regenerated on every run.
+
+```bash
+# clustering evaluation from the lectures: elbow, silhouette, Davies-Bouldin,
+# V-measure against model family, and a DBSCAN comparison (k-distance graph)
+python "Data processing/cluster_eval.py"
+```
+
+## Train, evaluate and predict
+
+Run from the repository root after the pipeline (each step reads the outputs of the one before):
+
+```bash
+python Modelling/train_models.py          # 7 classifiers, tuned on val; saves models/final_model.joblib
+python Modelling/feature_ablation.py      # with vs without the over-used-phrase features
+python Modelling/error_analysis.py        # confusion matrix, where it fails, FP/FN hand-inspection sheet
+python Modelling/sentence_model.py        # sentence-window scorer (models/sentence_model.joblib)
+python Modelling/sentence_experiment.py   # sentence -> document score, confidence range, mixed texts
+python Modelling/input_experiment.py      # same texts as markdown / HTML / Word / PDF / screenshot
+```
+
+Score new text. Any of these input types works; every one goes through the same input layer
+(`Data processing/input_adapters.py`) before the model sees it:
+
+```bash
+python Modelling/predict.py --text "Paste a paragraph here."        # chatbot markdown / HTML is detected
+python Modelling/predict.py --file essay.docx --html figures/essay_scored.html
+python Modelling/predict.py --file answer.pdf
+python Modelling/predict.py --file screenshot.png                   # OCR, see note below
+python Modelling/predict.py --csv new_texts.csv --out predictions.csv
+```
+
+Screenshots and scanned PDFs need OCR. Best quality: install Tesseract
+(Windows installer: https://github.com/UB-Mannheim/tesseract/wiki, default path is detected
+automatically). Without it the code falls back to `rapidocr-onnxruntime` (pip only), which
+works offline but can drop spaces in English text.
+
+### Optional: DistilBERT (needs a GPU for the full data)
+
+```bash
+pip install torch transformers datasets accelerate
+python Modelling/finetune/finetune.py --ds data --outdir artifacts/distilbert-ai-detector
+python Modelling/finetune/compare.py --bert artifacts/distilbert-ai-detector/test_predictions.csv
+python Modelling/finetune/inference.py "text to check" --artifact artifacts/distilbert-ai-detector
+```

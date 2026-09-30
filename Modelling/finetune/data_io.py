@@ -39,7 +39,7 @@ def load_data(cleaned_data_pth, feature_pth):
     
     return dataset
 
-def export_model(params, trainer, tokenizer, temperature, outdir):
+def export_model(params, trainer, tokenizer, temperature, outdir, max_length=256):
     from platform import python_version
     from importlib.metadata import version
     from evaluation import DECISION_THRESHOLD
@@ -57,11 +57,11 @@ def export_model(params, trainer, tokenizer, temperature, outdir):
     metadata = {
         "base_model": MODEL_NAME,
         "label_mapping": {"human": 0, "ai": 1},
-        "max_length": 512,
+        "max_length": max_length,
         "decision_threshold": DECISION_THRESHOLD,
         "calibration": "temperature scaling",
         "temperature": temperature,
-        "best_validation_accuracy": float(trainer.state.best_metric),
+        "best_validation_f1": float(trainer.state.best_metric),
         "best_checkpoint": trainer.state.best_model_checkpoint,
         "random_state": RANDOM_STATE,
         "python_version": python_version(),

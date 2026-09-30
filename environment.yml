@@ -1,0 +1,23 @@
+name: ai4cyber
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - pandas
+      - numpy
+      - scikit-learn
+      - matplotlib
+      - datasketch
+      - textstat
+      - scipy
+      - joblib
+      - xgboost
+      - lightgbm
+      - python-docx
+      - pypdf
+      - pypdfium2
+      - Pillow
+      - pytesseract
+      - rapidocr-onnxruntime

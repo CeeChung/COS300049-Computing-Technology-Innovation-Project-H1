@@ -27,6 +27,7 @@ def _n_tokens(text: str) -> int:
     return len(str(text).split())
 
 
+# DAIGT-v2 is already one row per essay, so it only needs a column mapping.
 def load_daigt(csv_path: str | Path) -> pd.DataFrame:
     raw = pd.read_csv(csv_path)
 
@@ -40,6 +41,7 @@ def load_daigt(csv_path: str | Path) -> pd.DataFrame:
         text = str(r["text"])
         label = int(r["label"])
         corpus = str(r["source"])
+        # 'source' holds either a human corpus name or a model name -> split it into 'generator'.
         generator = "human" if corpus in DAIGT_HUMAN_CORPORA else corpus
         rows.append({
             "id": _make_id("daigt_v2", text, i),
@@ -54,6 +56,7 @@ def load_daigt(csv_path: str | Path) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=UNIFIED_COLUMNS)
 
 
+# HC3 is nested (one question -> lists of answers), so it must be exploded into rows.
 def load_hc3(jsonl_path: str | Path, prepend_question: bool = False) -> pd.DataFrame:
     # HC3 stores lists of answers per question -> emit one row per answer
     rows = []
@@ -72,6 +75,7 @@ def load_hc3(jsonl_path: str | Path, prepend_question: bool = False) -> pd.DataF
                 answer = str(answer).strip()
                 if not answer:
                     return
+                # answer only by default: the model should judge the writing, not the question text.
                 text = f"{question}\n\n{answer}" if prepend_question else answer
                 rows.append({
                     "id": _make_id("hc3", text, n),
@@ -93,6 +97,7 @@ def load_hc3(jsonl_path: str | Path, prepend_question: bool = False) -> pd.DataF
     return pd.DataFrame(rows, columns=UNIFIED_COLUMNS)
 
 
+# Every source must match UNIFIED_COLUMNS exactly before the tables are stacked.
 def unify(frames: list[pd.DataFrame]) -> pd.DataFrame:
     for f in frames:
         assert list(f.columns) == UNIFIED_COLUMNS, "a source did not match the unified schema"

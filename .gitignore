@@ -5,18 +5,36 @@ venv/
 .venv/
 .env/
 
-# Raw + large processed data — regenerate with run_pipeline.py.
+# Editor / OS
+.vscode/
+.DS_Store
+.ipynb_checkpoints/
+
+# Raw + large processed data: regenerate with run_pipeline.py.
 # GitHub rejects files >100 MB, and these are all reproducible.
 dataset/
 *.csv
 *.jsonl
 
-# ...but keep the small clustering result tables (they are tiny and nice to have in the repo)
+# ...but keep the small result tables the report is written from
 !data/cluster_composition.csv
 !data/cluster_descriptions.csv
-!Data processing/data/cluster_composition.csv
-!Data processing/data/cluster_descriptions.csv
+!data/cluster_k_scan.csv
+!data/cluster_external.csv
+!data/dbscan_eval.csv
+!data/split_results.csv
+!models/model_comparison.csv
+!models/feature_ablation.csv
+!models/feature_importance.csv
+!models/errors_by_*.csv
+!models/error_feature_profile.csv
+!models/aggregation_comparison.csv
+!models/confidence_range_check.csv
+!models/sentence_model_metrics.csv
+!models/input_experiment.csv
+!figures/*.csv
 
-# OS / editor
-.DS_Store
-.ipynb_checkpoints/
+# DistilBERT checkpoints and weights (hundreds of MB; not needed by predict.py)
+artifacts/
+checkpoints/
+distilbert-*/

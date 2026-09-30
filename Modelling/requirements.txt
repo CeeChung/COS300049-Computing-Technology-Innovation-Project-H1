@@ -1,0 +1,14 @@
+pandas
+numpy
+scipy
+scikit-learn
+matplotlib
+joblib
+textstat        # readability features (same as the data pipeline)
+xgboost         # beyond-unit booster
+lightgbm        # beyond-unit booster (final model)
+# optional, only for finetune/ (DistilBERT):
+# torch
+# transformers
+# datasets
+# accelerate

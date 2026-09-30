@@ -1,4 +1,4 @@
-# python Modelling/mod/inference.py
+# python Modelling/finetune/inference.py "text one" "text two" --artifact artifacts/distilbert-ai-detector
 import argparse
 import json
 from pathlib import Path
@@ -16,8 +16,10 @@ else:
 
 
 def load_detector(artifact_dir, metadata_path):
-    #artifact_dir = Path(artifact_dir)
-    #metadata_path = Path(metadata_path)
+    artifact_dir = Path(artifact_dir)
+    metadata_path = Path(metadata_path)
+    if not metadata_path.is_absolute() and not metadata_path.exists():
+        metadata_path = artifact_dir / metadata_path       # default: <artifact>/detector-config.json
     
     tokenizer = AutoTokenizer.from_pretrained(artifact_dir)
     model = AutoModelForSequenceClassification.from_pretrained(artifact_dir)
