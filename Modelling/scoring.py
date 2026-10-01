@@ -1,12 +1,3 @@
-# scoring.py - P3: sentence-level scores + one document score with a confidence range.
-# This is the behaviour the brief asks for: score each sentence, colour the passage,
-# give an overall estimate together with a confidence range.
-#
-#   sentence score : a window model scores the sentence plus its neighbours, because style
-#                    features such as burstiness need more than one sentence (sentence_model.py)
-#   document score : doc-model probability, mean sentence score, or their blend (default)
-#   confidence     : bootstrap over the sentences -> 2.5-97.5 percentiles of the document score
-
 from __future__ import annotations
 
 import html
