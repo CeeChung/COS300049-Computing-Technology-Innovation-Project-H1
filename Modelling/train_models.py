@@ -1,10 +1,3 @@
-# train_models.py - P2: tune, compare and save every classifier on the frozen split.
-# Models: taught baselines (LogReg, SVM, KNN, Decision Tree, Random Forest) + beyond-unit boosters
-# (XGBoost, LightGBM). Hyper-parameters are picked on VAL only; TEST is touched once per model.
-#
-# run from the repo root:  python Modelling/train_models.py
-# faster first try:        python Modelling/train_models.py --skip-cv --models logreg random_forest lightgbm
-
 from __future__ import annotations
 
 import argparse
