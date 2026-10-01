@@ -1,11 +1,3 @@
-# data_quality.py - Week 4 data-quality review of the feature table:
-#   descriptive statistics (describe()) per class, missing / infinite values,
-#   IQR outliers per feature (> 1.5 IQR outside the quartiles) and box plots.
-# Outliers are KEPT: a very long or very punctuated text is real writing, not a data error,
-# and the tree models are not distorted by extreme values (only K-Means clips z at +/-6).
-#
-# run from the repo root:  python "Data processing/data_quality.py"
-
 from __future__ import annotations
 
 import argparse
