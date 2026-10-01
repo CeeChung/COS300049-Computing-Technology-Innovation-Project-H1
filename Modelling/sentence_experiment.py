@@ -1,12 +1,3 @@
-# sentence_experiment.py - P3 extra experiment: how should sentence scores become one document
-# score, and is the confidence range meaningful?
-#   1) aggregation : doc model vs mean / median / maximum / share of AI sentences vs blend
-#   2) confidence  : when the range excludes 0.5 ("confident"), how often is the verdict right?
-#   3) mixed text  : splice a human half and an AI half - do sentence scores find the AI part?
-#
-# run from the repo root (after train_models.py and sentence_model.py):
-#   python Modelling/sentence_experiment.py
-
 from __future__ import annotations
 
 import argparse
