@@ -1,7 +1,3 @@
-# run_all.py - run the whole project in the right order with one command.
-# Every step reads what the step before it wrote, so running them out of order mixes old and
-# new results. Stops at the first failure and tells you which step to resume from.
-#
 #   python run_all.py                       full run (raw data -> models -> experiments)
 #   python run_all.py --from-step 6         resume from step 6 (e.g. after a crash)
 #   python run_all.py --skip-pipeline       data/ already up to date: start at the analysis
