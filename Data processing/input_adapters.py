@@ -12,7 +12,7 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
 SUPPORTED = TEXT_EXT | HTML_EXT | IMAGE_EXT | {".docx", ".pdf"}
 
 
-# ---------------- markdown ----------------
+# markdown 
 
 _MD_SIGNALS = [
     re.compile(r"^\s{0,3}#{1,6}\s", re.M),            # # heading
@@ -81,7 +81,7 @@ def markdown_to_prose(text: str) -> tuple[str, list[str]]:
     return "\n\n".join(p for p in out if p.strip()), notes
 
 
-# ---------------- html ----------------
+# html
 
 class _HTMLText(HTMLParser):
     BLOCK = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section", "article", "blockquote"}
@@ -123,7 +123,7 @@ def html_to_text(html: str) -> str:
     return re.sub(r"\n\s*\n+", "\n\n", text)
 
 
-# ---------------- documents ----------------
+# documents 
 
 def read_docx(path) -> str:
     from docx import Document
@@ -163,7 +163,7 @@ def read_pdf(path) -> tuple[str, list[str]]:
     return "\n\n".join(ocr_image(im) for im in imgs), ["scanned PDF: text recovered with OCR"]
 
 
-# ---------------- images (OCR) ----------------
+# images (OCR)
 
 _OCR = {}
 
@@ -217,7 +217,7 @@ def ocr_image(img) -> str:
     return _join_wrapped_lines(_ocr_lines(img))
 
 
-# ---------------- entry point ----------------
+# entry point 
 
 def _as_path(source):
     if isinstance(source, Path):
