@@ -1,11 +1,3 @@
-# cluster_eval.py - evaluate the within-AI clustering with the Week 6-7 methods.
-#   choosing k   : elbow (inertia), silhouette (higher = better), Davies-Bouldin (lower = better)
-#   external check: homogeneity / completeness / V-measure of clusters vs model family
-#                   (family is NOT used to cluster; it only checks what the clusters found)
-#   DBSCAN       : k-distance graph to pick eps, min_samples = 2 x number of features (Wk 7 rule)
-#
-# run from the repo root:  python "Data processing/cluster_eval.py"
-
 from __future__ import annotations
 
 import argparse
@@ -88,6 +80,25 @@ def dbscan_eval(Xs, sample):
     return pd.DataFrame(rows), kd, eps0, min_samples
 
 
+def cluster_examples(sub, Xs, km_centres, cols, texts, path, n=3, chars=450):
+    # typical member = smallest distance to the cluster centre (not just the first rows)
+    desc = cluster.describe_clusters(sub, cols).set_index("cluster")
+    lines = ["# Within-AI clusters: description + typical examples", ""]
+    for c in sorted(sub["cluster"].unique()):
+        idx = np.where(sub["cluster"].to_numpy() == c)[0]
+        d = np.linalg.norm(Xs[idx] - km_centres[c], axis=1)
+        typical = sub.iloc[idx[np.argsort(d)[:n]]]
+        fam = sub.iloc[idx]["generator"].map(family).value_counts(normalize=True).head(3)
+        lines += [f"## Cluster {c} ({len(idx):,} texts)",
+                  f"- unusually high: {desc.loc[c, 'unusually_high']}",
+                  f"- unusually low: {desc.loc[c, 'unusually_low']}",
+                  "- main model families: " + ", ".join(f"{k} {v:.0%}" for k, v in fam.items()), ""]
+        for _, r in typical.iterrows():
+            t = str(texts.get(r["id"], "")).replace("\n", " ")
+            lines += [f"> [{r['generator']}] {t[:chars]}{'...' if len(t) > chars else ''}", ""]
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
+
+
 def fig_k(scan, chosen, out):
     plt = F.plt
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 2.8))
@@ -120,11 +131,12 @@ def main():
     ap.add_argument("--sample", type=int, default=10000)
     ap.add_argument("--out", default="data")
     ap.add_argument("--figures", default="figures")
+    ap.add_argument("--text", default="data/unified_clean.csv", help="for the cluster example texts")
     args = ap.parse_args()
 
     feat = pd.read_csv(args.features)
     cols = [c for c in FEATURE_COLUMNS if c in feat.columns]     # same 18 style features as run_pipeline
-    sub, _, _, Xs = cluster.fit_within_class(feat, cols, within_class=1, k=args.k)
+    sub, _, km, Xs = cluster.fit_within_class(feat, cols, within_class=1, k=args.k)
     out, figs = Path(args.out), Path(args.figures)
     out.mkdir(parents=True, exist_ok=True); figs.mkdir(parents=True, exist_ok=True)
 
@@ -134,6 +146,11 @@ def main():
     scan.round(4).to_csv(out / "cluster_k_scan.csv", index=False)
     ext.round(4).to_csv(out / "cluster_external.csv", index=False)
     db.round(4).to_csv(out / "dbscan_eval.csv", index=False)
+    if Path(args.text).exists():
+        t = pd.read_csv(args.text, usecols=["id", "text"])
+        t = t[t["id"].isin(sub["id"])]
+        cluster_examples(sub, Xs, km.cluster_centers_, cols, dict(zip(t["id"], t["text"])),
+                         out / "cluster_examples.md")
     fig_k(scan, args.k, figs)
     fig_kdist(kd, eps0, ms, figs)
 

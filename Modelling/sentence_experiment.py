@@ -17,7 +17,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 import common as C
-from scoring import split_sentences, windows_for, _proba, to_html, score_text
+from scoring import split_sentences, windows_for, _proba
 
 
 def sample_docs(df, n, seed):
@@ -67,7 +67,7 @@ def mixed_docs(df, n, doc_b, sent_b, seed):
     rng = np.random.default_rng(seed)
     test = df[(df["split"] == "test") & (df["dataset"] == "daigt_v2")]
     hum, ai = test[test.label == 0].sample(n, random_state=seed), test[test.label == 1].sample(n, random_state=seed + 1)
-    aucs, example = [], None
+    aucs = []
     for h, a in zip(hum["text"], ai["text"]):
         hs = [s for _, _, s in split_sentences(h)][:6]
         as_ = [s for _, _, s in split_sentences(a)][:6]
@@ -78,9 +78,7 @@ def mixed_docs(df, n, doc_b, sent_b, seed):
         truth = np.array([0] * len(hs) + [1] * len(as_) if human_first else [1] * len(as_) + [0] * len(hs))
         sp = _proba(sent_b, windows_for(sents))
         aucs.append(roc_auc_score(truth, sp))
-        if example is None:
-            example = " ".join(sents)
-    return np.array(aucs), example
+    return np.array(aucs)
 
 
 def fig_summary(agg, conf, sp_h, sp_a, out):
@@ -140,7 +138,7 @@ def main():
     agg = pd.DataFrame({m: C.scores(y, res[m].to_numpy()) for m in
                         ["doc", "mean", "median", "max", "share_ai", "blend"]}).T[["roc_auc", "f1", "precision", "recall"]]
     conf = confidence_table(res, y)
-    aucs, example = mixed_docs(df, args.mixed, doc_b, sent_b, seed=7)
+    aucs = mixed_docs(df, args.mixed, doc_b, sent_b, seed=7)
 
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     agg.round(4).to_csv(out / "aggregation_comparison.csv")
@@ -148,15 +146,6 @@ def main():
     pd.concat([docs[["id", "dataset", "label"]], res], axis=1).round(4).to_csv(out / "sentence_scores_sample.csv", index=False)
     fig_summary(agg, conf, sp_h, sp_a, args.figures)
 
-    # example pages for the report / Phase 3 mock-up (open in a browser, screenshot)
-    fig_dir = Path(args.figures)
-    for label, name in [(1, "example_ai"), (0, "example_human")]:
-        t = str(docs[(docs.label == label) & (docs.dataset == "daigt_v2")]["text"].iloc[0])
-        (fig_dir / f"{name}.html").write_text(to_html(t, score_text(t, doc_b, sent_b)), encoding="utf-8")
-    if example:
-        (fig_dir / "example_mixed.html").write_text(
-            to_html(example, score_text(example, doc_b, sent_b), title="Mixed text: human half + AI half"),
-            encoding="utf-8")
 
     print("\n=== document score from sentence scores ===\n" + agg.round(4).to_string())
     print("\n=== confidence range check ===\n" + conf.round(4).to_string())
@@ -165,7 +154,6 @@ def main():
               f"within-document AUC of sentence scores: mean {aucs.mean():.3f}, median {np.median(aucs):.3f}, "
               f"share of documents > 0.5: {(aucs > 0.5).mean():.1%}")
         pd.DataFrame({"within_doc_auc": aucs}).to_csv(out / "mixed_text_localisation.csv", index=False)
-    print(f"\nexamples: {fig_dir}/example_ai.html, example_human.html, example_mixed.html")
 
 
 if __name__ == "__main__":

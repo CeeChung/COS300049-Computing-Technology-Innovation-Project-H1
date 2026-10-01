@@ -1,13 +1,3 @@
-# input_adapters.py - accept many input types and turn every one into the same clean prose,
-# so the detector measures the writing, not the container it arrived in.
-#   pasted text / .txt   -> as is
-#   chatbot markdown     -> headings and bullets become full sentences, symbols removed
-#   .html / pasted HTML  -> visible text only, block tags become line breaks
-#   .docx                -> paragraphs; headings / list items treated like markdown ones
-#   .pdf                 -> text layer, with line-wrap and hyphen repair; scanned PDF -> OCR
-#   .png / .jpg (screenshot or photo) -> OCR (Tesseract, else RapidOCR)
-# Every path ends in the same steps as training data: normalise_text + mask_pii (clean.py).
-
 from __future__ import annotations
 
 import re
@@ -111,7 +101,7 @@ class _HTMLText(HTMLParser):
         if tag in ("script", "style", "noscript"):
             self.skip = max(0, self.skip - 1)
         elif tag in self.HEAD:
-            self.parts.append(" ")                 # marks "end of heading/list item"
+            self.parts.append("\u2029")                 # marks "end of heading/list item"
         elif tag in self.BLOCK:
             self.parts.append("\n")
 
@@ -129,7 +119,7 @@ def html_to_text(html: str) -> str:
     p.feed(html)
     text = "".join(p.parts)
     # headings / list items end a sentence, same rule as markdown
-    text = re.sub(r"([^.!?:;\s])\s* ", r"\1.\n", text).replace(" ", "\n")
+    text = re.sub(r"([^.!?:;\s])\s*\u2029", r"\1.\n", text).replace("\u2029", "\n")
     return re.sub(r"\n\s*\n+", "\n\n", text)
 
 

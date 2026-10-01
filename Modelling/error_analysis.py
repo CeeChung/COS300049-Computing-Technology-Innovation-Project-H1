@@ -1,10 +1,3 @@
-# error_analysis.py - P3: where does the final model fail, and what do its mistakes have in common?
-# Produces the confusion matrix, error rates by source / model family / length, a group-level
-# feature comparison of errors vs correct predictions, and a hand-inspection sheet of
-# the most confident false positives and false negatives.
-#
-# run from the repo root (after train_models.py):  python Modelling/error_analysis.py
-
 from __future__ import annotations
 
 import argparse

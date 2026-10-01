@@ -1,14 +1,3 @@
-# figures.py - data-analysis figures for the report (reads data/features.csv).
-# Each figure backs one claim in the Data Analysis section:
-#   dataset_composition   -> what data we have (sources, classes, HC3 domains)
-#   length_by_source      -> length differs by source and the human/AI gap reverses
-#   effect_sizes          -> which features separate human vs AI, consistently in both sources
-#   feature_distributions -> the three strongest signals shown as full distributions
-#   feature_correlation   -> which features are redundant with each other
-#   cluster_silhouette    -> how k was chosen for clustering
-#   cluster_profile       -> what makes each AI-text cluster different
-#   cluster_composition   -> which generators fall in each cluster (label-free check)
-
 from __future__ import annotations
 
 import argparse

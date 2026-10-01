@@ -23,6 +23,9 @@ dataset/
 !data/cluster_external.csv
 !data/dbscan_eval.csv
 !data/split_results.csv
+!data/descriptive_stats.csv
+!data/missing_values.csv
+!data/outliers_iqr.csv
 !models/model_comparison.csv
 !models/feature_ablation.csv
 !models/feature_importance.csv
@@ -32,6 +35,7 @@ dataset/
 !models/confidence_range_check.csv
 !models/sentence_model_metrics.csv
 !models/input_experiment.csv
+!models/in_the_wild.csv
 !figures/*.csv
 
 # DistilBERT checkpoints and weights (hundreds of MB; not needed by predict.py)

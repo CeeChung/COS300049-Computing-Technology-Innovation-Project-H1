@@ -1,10 +1,3 @@
-# feature_ablation.py - P2: is the over-used-phrase feature worth adding?
-# Same split, same models, only the feature set changes: 18 style features vs 18 + 2 phrase features.
-# The cross-dataset column refits the phrase lists on DAIGT only, so no HC3 knowledge leaks into
-# a test that is meant to be unseen (the brief: justify a feature, don't find it by trial and error).
-#
-# run from the repo root:  python "Modelling/my model/feature_ablation.py"
-
 from __future__ import annotations
 
 import argparse

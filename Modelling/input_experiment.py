@@ -1,11 +1,3 @@
-# input_experiment.py - does the detector give the same answer whatever form the text arrives in?
-# The same test texts are delivered as: plain text, chatbot-style markdown (raw vs through the
-# input layer), HTML, Word, PDF and a screenshot (OCR). If the input layer works, every
-# variant should score like the plain text. Raw markdown shows what happens WITHOUT it.
-#
-# run from the repo root (after train_models.py / sentence_model.py):
-#   python "Modelling/my model/input_experiment.py"            (add --ocr-n 0 to skip OCR)
-
 from __future__ import annotations
 
 import argparse

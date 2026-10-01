@@ -1,0 +1,21 @@
+file,label,source,format,words,p_ai,ci_low,ci_high,verdict,correct,input_steps
+ai__claude__01_essay_plain.txt,1,claude,.txt,242,0.909,0.872,0.948,likely AI,1,text file -> normalise + mask
+ai__claude__02_eli5_answer.html,1,claude,.html,229,0.486,0.428,0.544,uncertain,0,text file -> HTML -> text -> normalise + mask
+ai__claude__03_markdown_listicle.md,1,claude,.md,221,0.18,0.155,0.212,likely human,0,text file -> markdown -> prose -> normalise + mask
+ai__claude__04_formal_email.docx,1,claude,.docx,221,0.339,0.274,0.412,likely human,0,Word paragraphs -> normalise + mask
+ai__claude__05_news_article.pdf,1,claude,.pdf,230,0.472,0.37,0.565,uncertain,0,PDF text layer -> normalise + mask
+ai__claude__06_short_story.png,1,claude,.png,164,0.136,0.077,0.194,likely human,0,OCR (rapidocr) -> normalise + mask
+ai__claude__07_product_review.jpg,1,claude,.jpg,68,0.185,0.147,0.222,likely human,0,OCR (rapidocr) -> normalise + mask
+ai__claude__08_casual_disguise.txt,1,claude,.txt,225,0.001,0.0,0.001,likely human,0,text file -> normalise + mask
+ai__claude__09_finance_answer.docx,1,claude,.docx,236,0.433,0.377,0.494,likely human,0,Word paragraphs -> normalise + mask
+ai__claude__10_report_summary.pdf,1,claude,.pdf,230,0.996,0.995,0.998,likely AI,1,PDF text layer -> normalise + mask
+human__daigt-test__01.txt,0,daigt-test,.txt,386,0.076,0.053,0.097,likely human,1,text file -> normalise + mask
+human__daigt-test__02.docx,0,daigt-test,.docx,419,0.359,0.296,0.424,likely human,1,Word paragraphs -> normalise + mask
+human__daigt-test__03.pdf,0,daigt-test,.pdf,243,0.056,0.028,0.089,likely human,1,PDF text layer -> normalise + mask
+human__daigt-test__04.png,0,daigt-test,.png,139,0.104,0.063,0.16,likely human,1,OCR (rapidocr) -> normalise + mask
+human__daigt-test__05.txt,0,daigt-test,.txt,217,0.066,0.041,0.095,likely human,1,text file -> normalise + mask
+human__hc3-finance-test__08.pdf,0,hc3-finance-test,.pdf,407,0.189,0.138,0.26,likely human,1,PDF text layer -> normalise + mask
+human__hc3-finance-test__10.docx,0,hc3-finance-test,.docx,263,0.057,0.037,0.085,likely human,1,Word paragraphs -> normalise + mask
+human__hc3-redditeli5-test__06.html,0,hc3-redditeli5-test,.html,388,0.168,0.104,0.233,likely human,1,text file -> HTML -> text -> normalise + mask
+human__hc3-redditeli5-test__07.jpg,0,hc3-redditeli5-test,.jpg,68,0.142,0.104,0.19,likely human,1,OCR (rapidocr) -> normalise + mask
+human__hc3-wikicsai-test__09.txt,0,hc3-wikicsai-test,.txt,256,0.537,0.469,0.611,uncertain,0,text file -> normalise + mask

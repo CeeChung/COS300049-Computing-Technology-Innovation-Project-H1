@@ -1,10 +1,3 @@
-# compare.py - DistilBERT vs the feature-based final model on the SAME test rows.
-# Answers the brief's "compare against your baseline on the same test set" and shows WHERE
-# each model is better (by source and by text length), not just one overall number.
-#
-# run from the repo root after finetune.py and train_models.py:
-#   python Modelling/finetune/compare.py --bert artifacts/distilbert-ai-detector/test_predictions.csv
-
 import argparse
 from pathlib import Path
 

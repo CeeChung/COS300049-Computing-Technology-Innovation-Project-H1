@@ -42,8 +42,7 @@ Use **either** venv or conda — both install the same dependencies.
 ```bat
 python -m venv venv
 venv\Scripts\activate
-pip install -r "Data processing/requirements.txt"
-pip install -r "Modelling/requirements.txt"
+pip install -r requirements.txt
 python -m nltk.downloader cmudict
 ```
 
@@ -62,12 +61,25 @@ Or step by step:
 ```bash
 conda create -n ai4cyber python=3.11 -y
 conda activate ai4cyber
-pip install -r "Data processing/requirements.txt"
+pip install -r requirements.txt
 python -m nltk.downloader cmudict
 ```
 
 `python -m nltk.downloader cmudict` is a one-time step so `textstat` can compute
 the readability features.
+
+## Run everything with one command
+
+After setting up the environment and downloading the data, this runs every step below in
+the right order (each step reads what the previous one wrote) and stops at the first error:
+
+```bash
+python run_all.py                 # about 1-1.5 hours on a laptop
+python run_all.py --list          # show the 12 steps
+python run_all.py --from-step 7   # resume from a step after fixing an error
+```
+
+The sections below run the same steps one at a time.
 
 ## Run the data-processing pipeline
 
@@ -102,8 +114,12 @@ Figures are written to `figures/`; result tables (`split_results.csv`, `effect_s
 regenerated on every run.
 
 ```bash
+# data-quality review: describe() per class, missing values, IQR outliers + box plots
+python "Data processing/data_quality.py"
+
 # clustering evaluation from the lectures: elbow, silhouette, Davies-Bouldin,
-# V-measure against model family, and a DBSCAN comparison (k-distance graph)
+# V-measure against model family, a DBSCAN comparison (k-distance graph),
+# and typical example texts per cluster (data/cluster_examples.md)
 python "Data processing/cluster_eval.py"
 ```
 
@@ -118,7 +134,11 @@ python Modelling/error_analysis.py        # confusion matrix, where it fails, FP
 python Modelling/sentence_model.py        # sentence-window scorer (models/sentence_model.joblib)
 python Modelling/sentence_experiment.py   # sentence -> document score, confidence range, mixed texts
 python Modelling/input_experiment.py      # same texts as markdown / HTML / Word / PDF / screenshot
+python Modelling/in_the_wild.py --folder data/in_the_wild   # your own texts from current chatbots
 ```
+
+For `in_the_wild.py`, name each file `<ai|human>__<source>__<anything>.<ext>`, for example
+`ai__gemini__essay.md` or `human__reddit2019__01.txt`; any supported input type works.
 
 Score new text. Any of these input types works; every one goes through the same input layer
 (`Data processing/input_adapters.py`) before the model sees it:

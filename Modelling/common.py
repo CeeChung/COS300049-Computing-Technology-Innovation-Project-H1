@@ -111,11 +111,24 @@ def save_fig(fig, out_dir, name):
 
 
 def extract_many(texts, workers=None, chunksize=64):
-    # feature extraction is pure Python (slow), so spread it over CPU cores for big batches
+    # feature extraction is pure Python (slow), so spread it over CPU cores for big batches.
+    # Each worker is a full Python process; on Windows every one re-imports numpy, and OpenBLAS
+    # starts one thread per core inside each of them -> with many cores that exhausts memory.
+    # So: few workers, one BLAS thread each, and a sequential fallback if a worker still dies.
+    import os
     import features as feat
     from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures.process import BrokenProcessPool
     texts = list(texts)
-    if len(texts) < 2000 or workers == 1:
+    if workers is None:
+        workers = int(os.environ.get("AI_DETECT_WORKERS", min(4, max(1, (os.cpu_count() or 2) - 1))))
+    if len(texts) < 2000 or workers <= 1:
         return pd.DataFrame([feat.extract_features(t) for t in texts])
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        return pd.DataFrame(list(ex.map(feat.extract_features, texts, chunksize=chunksize)))
+    for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ.setdefault(var, "1")                 # inherited by the worker processes
+    try:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            return pd.DataFrame(list(ex.map(feat.extract_features, texts, chunksize=chunksize)))
+    except (BrokenProcessPool, MemoryError, OSError) as e:
+        print(f"  parallel feature extraction failed ({type(e).__name__}); running on one core instead")
+        return pd.DataFrame([feat.extract_features(t) for t in texts])

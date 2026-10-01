@@ -1,7 +1,3 @@
-# evaluate_splits.py - run a model across evaluation splits, build the results table
-# and the cross-generator generalisation heatmap.
-# Uses the split functions in clean.py; Random Forest is the reference model.
-
 from __future__ import annotations
 
 import argparse

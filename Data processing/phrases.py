@@ -1,13 +1,3 @@
-# phrases.py - learn which words and two-word phrases each class over-uses, then turn that
-# into two features. Answers the Week 4 question "which phrases do models over-use?".
-#   1) count, per dataset and per class, how many documents contain each phrase (document
-#      frequency, so one long essay cannot dominate)
-#   2) score each phrase with the log-odds ratio + informative Dirichlet prior (Monroe et al. 2008):
-#      a z-score that stays stable for rare phrases instead of exploding like a raw ratio
-#   3) keep only phrases that lean the SAME way in every dataset -> removes topic words
-#      (e.g. "electoral" is common in one essay prompt) and keeps genuine style habits
-# Fitted on the TRAIN split only, so val/test never influence the phrase lists.
-
 from __future__ import annotations
 
 import json
