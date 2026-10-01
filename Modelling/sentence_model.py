@@ -1,11 +1,3 @@
-# sentence_model.py - P3: train the sentence-level scorer used to colour a passage.
-# Why a second model: the document model learned from whole texts, and features such as
-# type-token ratio depend on length (a 3-sentence window has TTR ~0.8, a full essay ~0.45).
-# Feeding it short windows is out-of-distribution, so we train on windows of the same size
-# we score at prediction time. Each window inherits its document's label.
-#
-# run from the repo root:  python Modelling/sentence_model.py
-
 from __future__ import annotations
 
 import argparse
