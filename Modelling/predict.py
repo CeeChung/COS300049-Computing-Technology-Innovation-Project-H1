@@ -1,10 +1,3 @@
-# predict.py - score new text with the saved final model.
-#
-#   python Modelling/predict.py --text "Paste a paragraph here."          (markdown / HTML detected)
-#   python Modelling/predict.py --file essay.docx --html figures/essay_scored.html
-#   --file accepts .txt .md .html .docx .pdf and images (.png .jpg ...) via the input layer
-#   python Modelling/predict.py --csv new_texts.csv --out predictions.csv   (needs a 'text' column)
-
 from __future__ import annotations
 
 import argparse
