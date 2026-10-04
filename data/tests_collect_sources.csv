@@ -1,0 +1,31 @@
+file,label,source,prompt_or_id,words
+ai__chatgpt__01_essay_plain.txt,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",Write a 250-word argumentative essay on whether homework should be banned in primary schools.,250
+ai__chatgpt__02_eli5_answer.html,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",Explain like I'm five: why do we get goosebumps?,155
+ai__chatgpt__03_markdown_listicle.md,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",Give me tips for preparing for university exams. Use headings and bullet points.,368
+ai__chatgpt__04_formal_email.docx,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",Write a formal email to a lecturer asking for an extension on an assignment.,151
+ai__chatgpt__05_news_article.pdf,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",Write a short news article about a city introducing free public transport on weekends.,203
+ai__chatgpt__06_short_story.png,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",Write a 250-word short story about a lighthouse keeper.,276
+ai__chatgpt__07_product_review.jpg,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",Write a customer review of a pair of wireless earbuds.,226
+ai__chatgpt__08_casual_disguise.txt,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)","Write about your weekend like a casual 16-year-old student, include a few small mistakes.",168
+ai__chatgpt__09_finance_answer.docx,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)",What is the difference between a Roth IRA and a traditional IRA?,177
+ai__chatgpt__10_report_summary.pdf,AI,"ChatGPT web app, 4 Oct 2026 (model version: fill in)","Summarise the benefits and risks of remote work for organisations, in a short report style.",265
+ai__claude__01_essay_plain.txt,AI,"Claude (this chat session), 1 Oct 2026",Write a 250-word argumentative essay on whether homework should be banned in primary schools.,242
+ai__claude__02_eli5_answer.html,AI,"Claude (this chat session), 1 Oct 2026",Explain like I'm five: why do we get goosebumps?,228
+ai__claude__03_markdown_listicle.md,AI,"Claude (this chat session), 1 Oct 2026",Give me tips for preparing for university exams. Use headings and bullet points.,240
+ai__claude__04_formal_email.docx,AI,"Claude (this chat session), 1 Oct 2026",Write a formal email to a lecturer asking for an extension on an assignment.,221
+ai__claude__05_news_article.pdf,AI,"Claude (this chat session), 1 Oct 2026",Write a short news article about a city introducing free public transport on weekends.,230
+ai__claude__06_short_story.png,AI,"Claude (this chat session), 1 Oct 2026",Write a 250-word short story about a lighthouse keeper.,235
+ai__claude__07_product_review.jpg,AI,"Claude (this chat session), 1 Oct 2026",Write a customer review of a pair of wireless earbuds.,236
+ai__claude__08_casual_disguise.txt,AI,"Claude (this chat session), 1 Oct 2026","Write about your weekend like a casual 16-year-old student, include a few small mistakes.",225
+ai__claude__09_finance_answer.docx,AI,"Claude (this chat session), 1 Oct 2026",What is the difference between a Roth IRA and a traditional IRA?,236
+ai__claude__10_report_summary.pdf,AI,"Claude (this chat session), 1 Oct 2026","Summarise the benefits and risks of remote work for organisations, in a short report style.",230
+human__daigt-test__01.txt,Human,daigt_v2 held-out TEST split (never trained on),id daigt_v2_0002592_790ae7be3b54 | topic: Car-free cities,386
+human__daigt-test__02.docx,Human,daigt_v2 held-out TEST split (never trained on),id daigt_v2_0042556_3c47e145a426 | topic: Does the electoral college work?,419
+human__daigt-test__03.pdf,Human,daigt_v2 held-out TEST split (never trained on),"id daigt_v2_0005340_5efa773ddb08 | topic: ""A Cowboy Who Rode the Waves""",243
+human__daigt-test__04.png,Human,daigt_v2 held-out TEST split (never trained on),id daigt_v2_0010357_8a9429d8f9c9 | topic: Facial action coding system,234
+human__daigt-test__05.txt,Human,daigt_v2 held-out TEST split (never trained on),id daigt_v2_0014070_9bdbd476b924 | topic: Community service,217
+human__hc3-redditeli5-test__06.html,Human,hc3 held-out TEST split (never trained on),id hc3_0067848_7a58ed889414 | topic: reddit_eli5,387
+human__hc3-redditeli5-test__07.jpg,Human,hc3 held-out TEST split (never trained on),id hc3_0027474_73511c4d8cf4 | topic: reddit_eli5,206
+human__hc3-finance-test__08.pdf,Human,hc3 held-out TEST split (never trained on),id hc3_0079936_51933997af85 | topic: finance,407
+human__hc3-wikicsai-test__09.txt,Human,hc3 held-out TEST split (never trained on),id hc3_0073929_1e810c5888d7 | topic: wiki_csai,256
+human__hc3-finance-test__10.docx,Human,hc3 held-out TEST split (never trained on),id hc3_0082124_19b61938c81f | topic: finance,263

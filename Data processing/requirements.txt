@@ -1,8 +1,0 @@
-pandas
-numpy
-scikit-learn
-datasketch      # MinHash + LSH near-duplicate removal
-textstat        # readability formulas
-# optional, only with --use-lm (GPT-2 features):
-# torch
-# transformers

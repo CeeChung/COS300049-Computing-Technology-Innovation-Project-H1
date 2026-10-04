@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -31,6 +32,21 @@ def normalise_text(text: str) -> str:
     return text.strip()
 
 
+# personal / identifying strings (Wk 4: anonymise before modelling). They are swapped for a
+# placeholder word, so "has a link" survives but a long URL can't inflate word-length features.
+_URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
+_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
+_IP = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+
+
+def mask_pii(text: str) -> tuple[str, int]:
+    n = 0
+    for pat, token in ((_URL, "URL"), (_EMAIL, "EMAIL"), (_IP, "IPADDR")):
+        text, k = pat.subn(token, text)
+        n += k
+    return text, n
+
+
 def _shingles(text: str, k: int = 5) -> set[str]:
     # overlapping windows of k words for near-duplicate comparison
     words = text.lower().split()
@@ -56,11 +72,14 @@ def near_dup_mask(texts: list[str], threshold: float = 0.8,
                 seen.add(key)
         return keep
 
+    # MinHash compresses each text's shingle set into a short signature; LSH groups similar
+    # signatures so we only compare likely matches (near-linear time, not all pairs).
     lsh = MinHashLSH(threshold=threshold, num_perm=num_perm)
     for i, t in enumerate(texts):
         m = MinHash(num_perm=num_perm)
         for sh in _shingles(t):
             m.update(sh.encode("utf-8"))
+        # a similar text was already kept -> this one is a near-duplicate
         if lsh.query(m):
             keep[i] = False
         else:
@@ -73,6 +92,7 @@ def clean_frame(df: pd.DataFrame, min_tokens: int = 25,
     start = len(df)
     df = df.copy()
 
+    # normalise first, so copies that differ only by invisible chars or spacing are caught as duplicates
     df["text"] = df["text"].map(normalise_text)
 
     df["n_tokens"] = df["text"].str.split().map(len)
@@ -88,11 +108,17 @@ def clean_frame(df: pd.DataFrame, min_tokens: int = 25,
     dropped_near = int((~keep).sum())
     df = df[keep].reset_index(drop=True)
 
+    # mask AFTER dedup so the kept rows (and therefore the splits) do not depend on masking
+    masked = df["text"].map(mask_pii)
+    df["text"] = masked.str[0]
+    n_masked_rows = int((masked.str[1] > 0).sum())
+
     print("[clean] audit trail")
     print(f"  start rows        : {start:,}")
     print(f"  removed <{min_tokens} tokens: {dropped_short:,}")
     print(f"  removed exact dups : {dropped_exact:,}")
     print(f"  removed near dups  : {dropped_near:,}")
+    print(f"  rows with masked URL/email/IP: {n_masked_rows:,}")
     print(f"  final rows         : {len(df):,}")
     return df
 
@@ -122,8 +148,10 @@ def leave_one_generator_out(df: pd.DataFrame, held_out_generator: str) -> pd.Dat
     ai_test = (df["label"] == 1) & (df["generator"] == held_out_generator)
     df.loc[ai_test, "split"] = "test"
 
+    # humans are not held out, so send ~30% of them (fixed by id hash) to test to keep both classes;
+    # crc32 is stable across runs (Python's hash() is randomised per process)
     human = df[df["label"] == 0].index
-    to_test = human[[hash(str(i)) % 10 < 3 for i in df.loc[human, "id"]]]
+    to_test = human[[zlib.crc32(str(i).encode()) % 10 < 3 for i in df.loc[human, "id"]]]
     df.loc[to_test, "split"] = "test"
     return df
 

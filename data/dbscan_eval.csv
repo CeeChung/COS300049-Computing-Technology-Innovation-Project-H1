@@ -1,0 +1,5 @@
+eps,min_samples,clusters,noise_share,largest_cluster_share,silhouette_non_noise
+2.333,36,1,0.1045,0.8955,
+3.11,36,1,0.0233,0.9767,
+3.888,36,1,0.0075,0.9925,
+4.666,36,1,0.0029,0.9971,

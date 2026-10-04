@@ -13,6 +13,7 @@ import schema
 import clean
 import features as featmod
 import cluster
+import phrases
 from features import FEATURE_COLUMNS
 
 
@@ -52,8 +53,14 @@ def main():
     cleaned.to_csv(out / "data/unified_clean.csv", index=False)
     print(f"      split counts: {cleaned['split'].value_counts().to_dict()}")
 
-    # 3) feature table
-    print("\n[3/4] features: extracting feature table")
+    # 3) phrase lexicon (train split only) + feature table
+    print("\n[3/4] features: fitting phrase lexicon on train, extracting feature table")
+    lex, table = phrases.fit_lexicon(cleaned[cleaned["split"] == "train"])
+    phrases.save_lexicon(lex, out / "data/phrase_lexicon.json")
+    table.round(2).to_csv(out / "data/phrase_table.csv")
+    featmod.set_lexicon(lex)
+    print("      top AI phrases   : " + ", ".join(lex["ai"][:12]))
+    print("      top human phrases: " + ", ".join(lex["human"][:12]))
     feat = featmod.build_feature_table(cleaned, use_lm=args.use_lm)
     feat.to_csv(out / "data/features.csv", index=False)
     print(f"      feature table: {feat.shape}")
@@ -64,6 +71,7 @@ def main():
     if args.use_lm:
         from features import LM_FEATURE_COLUMNS
         cols += [c for c in LM_FEATURE_COLUMNS if c in feat.columns]
+    # silhouette scan is printed so the choice of k can be justified in the report
     scan = cluster.choose_k(_standardise(feat[feat['label'] == 1][cols]), k_range=range(2, 9))
     print("      silhouette scan:\n" + scan.to_string(index=False))
     sub, scaler, km, Xs = cluster.fit_within_class(feat, cols, within_class=1, k=args.cluster_k)
@@ -86,6 +94,7 @@ def _clean_no_neardup(df, min_tokens):
     df["text"] = df["text"].map(clean.normalise_text)
     df["n_tokens"] = df["text"].str.split().map(len)
     df = df[df["n_tokens"] >= min_tokens].drop_duplicates(subset=["text"]).reset_index(drop=True)
+    df["text"] = df["text"].map(lambda t: clean.mask_pii(t)[0])
     print(f"      (no near-dup) rows after exact dedup + filter: {len(df):,}")
     return df
 

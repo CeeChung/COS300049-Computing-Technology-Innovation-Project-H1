@@ -6,6 +6,7 @@ import random
 import re
 
 # a few Latin -> lookalike (Cyrillic/Greek homoglyph) swaps
+# look-alike Cyrillic letters: identical to a reader, but different characters to a tokenizer
 _HOMOGLYPHS = {"a": "а", "e": "е", "o": "о", "p": "р",
                "c": "с", "x": "х", "y": "у"}
 _ZERO_WIDTH = "​"

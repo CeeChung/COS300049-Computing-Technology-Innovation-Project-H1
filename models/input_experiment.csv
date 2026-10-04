@@ -1,0 +1,8 @@
+variant,n,ai_recall,human_fpr,mean_abs_change_vs_plain,same_verdict_as_plain
+plain text,400.0,0.93,0.03,0.0,1.0
+"markdown, raw (no input layer)",400.0,0.415,0.0,0.2701,0.7275
+markdown -> input layer,400.0,0.905,0.03,0.022,0.9625
+HTML -> input layer,400.0,0.93,0.03,0.0,1.0
+Word .docx -> input layer,400.0,0.93,0.03,0.0,1.0
+PDF -> input layer,400.0,0.93,0.03,0.0022,0.995
+screenshot -> OCR,60.0,0.3929,0.0,0.263,0.7

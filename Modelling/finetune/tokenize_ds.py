@@ -1,12 +1,12 @@
 import torch
 from transformers import DataCollatorWithPadding
 
-def tokenize_dataset(dataset, tokenizer):
+def tokenize_dataset(dataset, tokenizer, max_length=256):
     def tokenize_batch(batch):
         return tokenizer(
             batch["text"],
             truncation=True,
-            max_length=512,
+            max_length=max_length,
         )
 
     columns_to_remove = [

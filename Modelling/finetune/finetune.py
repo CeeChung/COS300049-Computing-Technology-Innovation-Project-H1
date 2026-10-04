@@ -1,4 +1,4 @@
-#python Modelling/finetune/finetune.py --checkpoint True --ds data --outdir artifacts/distilbert-ai-detector
+# python Modelling/finetune/finetune.py --ds data --outdir artifacts/distilbert-ai-detector [--checkpoint]
 from argparse import ArgumentParser
 from pathlib import Path
 
@@ -32,7 +32,8 @@ def main():
     ap.add_argument("--ds", help="directory that contains the dataset and features")
     ap.add_argument("--data", help="name of data file", default="unified_clean.csv")
     ap.add_argument("--features", help="name of features file", default="features.csv")
-    ap.add_argument("--checkpoint", help="use last saved checkpoint", default=False)
+    ap.add_argument("--model", default=MODEL_NAME, help="Hugging Face name or a local model folder")
+    ap.add_argument("--checkpoint", action="store_true", help="resume from the last saved checkpoint")
     ap.add_argument("--outdir", default=Path("artifacts") / "distilbert-ai-detector")
     ap = ap.parse_args()
 
@@ -45,11 +46,11 @@ def main():
     dataset = load_data(cleaned_data_pth, feature_pth)
 
     print("[2/5] tokenize: tokenizing dataset")
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-    tokenized, data_collator = tokenize_ds.tokenize_dataset(dataset, tokenizer)
+    tokenizer = AutoTokenizer.from_pretrained(ap.model)
+    tokenized, data_collator = tokenize_ds.tokenize_dataset(dataset, tokenizer, MAX_LENGTH)
 
     print("[3/5] training: training and finetuning")
-    trainer = training.train(MODEL_NAME, RANDOM_STATE, tokenized, tokenizer, data_collator, bool(ap.checkpoint))
+    trainer = training.train(ap.model, RANDOM_STATE, tokenized, tokenizer, data_collator, ap.checkpoint)
  
     print("[4/5] calibration: scaling temperature on val split")
     split_logits = {
@@ -65,16 +66,17 @@ def main():
         ).round(4)
     )
     
-    params = MODEL_NAME, RANDOM_STATE
+    params = ap.model, RANDOM_STATE
     
-    export_model(params, trainer, tokenizer, temperature, ap.outdir)
+    export_model(params, trainer, tokenizer, temperature, ap.outdir, MAX_LENGTH)
 
     print("[5/5] evaluation")
     print(evaluation.evaluate_all(dataset, split_logits, temperature))
     y_test, y_test_pred, test_probability = evaluation.test_predictions(
         dataset["test"], split_logits["test"], temperature
     )
-    path = evaluation.plot_confusion_matrix(y_test, y_test_pred)
+    path = evaluation.plot_confusion_matrix(y_test, y_test_pred, str(Path(ap.outdir) / "distilbert-confmat.svg"))
+    evaluation.save_test_predictions(dataset["test"], test_probability, Path(ap.outdir) / "test_predictions.csv")
     print(f"Saved confusion matrix to {path}")
     print(
         evaluation.confident_errors(

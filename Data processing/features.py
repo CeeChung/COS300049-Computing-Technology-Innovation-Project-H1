@@ -72,6 +72,7 @@ def rhythm_features(text: str) -> dict:
         "n_sentences": len(sents),
         "sent_len_mean": mean_len,
         "sent_len_std": std_len,
+        # coefficient of variation = burstiness; dividing by the mean makes long and short texts comparable
         "sent_len_cv": (std_len / mean_len) if mean_len else 0.0,
         "comma_ratio": text.count(",") / n_chars,
         "semicolon_ratio": text.count(";") / n_chars,
@@ -132,6 +133,7 @@ def lm_likelihood_features(text: str, _model_cache={}) -> dict:
     targets = input_ids[0, 1:]
     tok_logprob = log_probs[range(len(targets)), targets]
 
+    # GLTR idea: rank of the real token among GPT-2's guesses; AI text mostly uses top-ranked tokens
     ranks = (log_probs > tok_logprob.unsqueeze(1)).sum(dim=1)
     top10 = (ranks < 10).float().mean().item()
     top100 = (ranks < 100).float().mean().item()
@@ -147,12 +149,32 @@ def lm_likelihood_features(text: str, _model_cache={}) -> dict:
     }
 
 
+_LEXICON = {"loaded": False, "lex": None}
+
+
+def set_lexicon(lex) -> None:
+    # used by run_pipeline right after fitting, so features use the fresh phrase lists
+    _LEXICON.update(loaded=True, lex=lex)
+
+
+def _lexicon():
+    # lazy load of data/phrase_lexicon.json; without it the phrase features are simply skipped
+    if not _LEXICON["loaded"]:
+        import phrases
+        set_lexicon(phrases.load_lexicon())
+    return _LEXICON["lex"]
+
+
 def extract_features(text: str, use_lm: bool = False) -> dict:
     text = str(text)
     feats = {}
     feats.update(lexical_features(text))
     feats.update(rhythm_features(text))
     feats.update(readability_features(text))
+    lex = _lexicon()
+    if lex:
+        import phrases
+        feats.update(phrases.phrase_features(_words(text), lex))
     if use_lm:
         feats.update(lm_likelihood_features(text))
     return feats
@@ -161,6 +183,7 @@ def extract_features(text: str, use_lm: bool = False) -> dict:
 def build_feature_table(df: pd.DataFrame, use_lm: bool = False) -> pd.DataFrame:
     feat_rows = [extract_features(t, use_lm=use_lm) for t in df["text"]]
     feats = pd.DataFrame(feat_rows)
+    # keep metadata beside the features so models and clustering can filter by split/generator/dataset
     meta_cols = [c for c in ["id", "label", "generator", "domain", "dataset",
                              "n_tokens", "split"] if c in df.columns]
     meta = df[meta_cols].reset_index(drop=True)
@@ -174,6 +197,7 @@ FEATURE_COLUMNS = [
     "question_ratio", "flesch_reading_ease", "gunning_fog", "smog_index",
     "avg_syllables_per_word",
 ]
+PHRASE_COLUMNS = ["ai_phrase_rate", "human_phrase_rate"]  # learned lexicon (phrases.py)
 LM_FEATURE_COLUMNS = [
     "lm_mean_logprob", "lm_logprob_std", "gltr_top10_frac",
     "gltr_top100_frac", "lm_perplexity",

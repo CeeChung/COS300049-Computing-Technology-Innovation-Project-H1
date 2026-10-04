@@ -119,3 +119,10 @@ def confident_errors(test_dataset, y_test, y_test_pred, ai_probability, top_n=20
         1.0 - errors["ai_probability"],
     )
     return errors.sort_values("prediction_confidence", ascending=False).head(top_n)
+
+
+def save_test_predictions(test_dataset, ai_probability, path):
+    # id + label + P(AI) for every test row -> compare.py pairs it with the feature model
+    pd.DataFrame({"id": test_dataset["id"], "label": test_dataset["label"],
+                  "distilbert": ai_probability}).to_csv(path, index=False)
+    return path
