@@ -1,11 +1,4 @@
 # collected_test.py - test the final detector on texts collected by hand from current chatbots
-# and from humans (the "evaluation that tries to break your own model" part of the brief).
-#
-# Put the files in one folder, named   <label>__<source>__<anything>.<ext>
-#   ai__gemini__essay1.md      ai__chatgpt__eli5.txt      ai__claude__answer.docx
-#   human__reddit2019__01.txt  human__myessay2021__02.pdf  ai__gemini__screenshot.png
-# Any input type works (txt, md, html, docx, pdf, png/jpg) - every file goes through the input layer.
-#
 # run from the repo root:  python Modelling/collected_test.py --folder data/tests_collect
 
 from __future__ import annotations
