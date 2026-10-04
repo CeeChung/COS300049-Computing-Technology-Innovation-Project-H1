@@ -35,7 +35,9 @@ dataset/
 !models/confidence_range_check.csv
 !models/sentence_model_metrics.csv
 !models/input_experiment.csv
-!models/in_the_wild.csv
+!models/collected_test.csv
+!models/distilbert_vs_features.csv
+!data/tests_collect_sources.csv
 !figures/*.csv
 
 # DistilBERT checkpoints and weights (hundreds of MB; not needed by predict.py)

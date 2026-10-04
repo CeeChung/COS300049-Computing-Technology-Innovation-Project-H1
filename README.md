@@ -35,7 +35,8 @@ dataset/
 
 ## Environment setup
 
-Use **either** venv or conda — both install the same dependencies.
+Use **either** venv or conda — both install the same dependencies. Use **Python 3.12**;
+every package version is pinned in `requirements.txt` so all machines run the same code paths.
 
 ### Option A — venv (Windows)
 
@@ -59,7 +60,7 @@ python -m nltk.downloader cmudict
 
 Or step by step:
 ```bash
-conda create -n ai4cyber python=3.11 -y
+conda create -n ai4cyber python=3.12 -y
 conda activate ai4cyber
 pip install -r requirements.txt
 python -m nltk.downloader cmudict
@@ -134,10 +135,10 @@ python Modelling/error_analysis.py        # confusion matrix, where it fails, FP
 python Modelling/sentence_model.py        # sentence-window scorer (models/sentence_model.joblib)
 python Modelling/sentence_experiment.py   # sentence -> document score, confidence range, mixed texts
 python Modelling/input_experiment.py      # same texts as markdown / HTML / Word / PDF / screenshot
-python Modelling/in_the_wild.py --folder data/in_the_wild   # your own texts from current chatbots
+python Modelling/collected_test.py --folder data/tests_collect   # hand-collected chatbot + human test texts
 ```
 
-For `in_the_wild.py`, name each file `<ai|human>__<source>__<anything>.<ext>`, for example
+For `collected_test.py`, name each file `<ai|human>__<source>__<anything>.<ext>`, for example
 `ai__gemini__essay.md` or `human__reddit2019__01.txt`; any supported input type works.
 
 Score new text. Any of these input types works; every one goes through the same input layer
@@ -158,9 +159,31 @@ works offline but can drop spaces in English text.
 
 ### Optional: DistilBERT (needs a GPU for the full data)
 
+Run after `run_all.py` (it reads `data/` and `models/test_predictions.csv`). One command runs
+every DistilBERT step in order and appends all output to `models/finetune_run_log.txt`:
+
 ```bash
-pip install torch transformers datasets accelerate
+pip install torch==2.14.0 transformers==5.17.0 datasets==5.0.1 accelerate==1.15.0
+python Modelling/finetune/run_finetune.py                 # check -> train -> compare -> demo
+python Modelling/finetune/run_finetune.py --list          # show the 4 steps
+python Modelling/finetune/run_finetune.py --checkpoint    # resume training after a crash
+python Modelling/finetune/run_finetune.py --from-step 3   # model already trained (e.g. on Colab)
+```
+
+Outputs: `artifacts/distilbert-ai-detector/` (model, tokenizer, `detector-config.json`,
+`test_predictions.csv`, confusion matrix) and `models/distilbert_vs_features.csv`
+(DistilBERT vs the feature model on the same test rows, with a McNemar test).
+
+Single steps, if needed:
+
+```bash
 python Modelling/finetune/finetune.py --ds data --outdir artifacts/distilbert-ai-detector
 python Modelling/finetune/compare.py --bert artifacts/distilbert-ai-detector/test_predictions.csv
 python Modelling/finetune/inference.py "text to check" --artifact artifacts/distilbert-ai-detector
 ```
+
+## Final model files
+
+`models/final_model.joblib` (document model + feature list + threshold),
+`models/sentence_model.joblib` (sentence scorer) and `data/phrase_lexicon.json` (the phrase lists
+the features need) are all `predict.py` uses. The DistilBERT weights are optional.

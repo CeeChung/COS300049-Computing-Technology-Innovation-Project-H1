@@ -1,32 +1,35 @@
-# one install for the whole project:  pip install -r requirements.txt
+# one install for the whole project (Python 3.12):  pip install -r requirements.txt
+# versions are pinned to the environment the reported results were produced with
 
 # core
-pandas
-numpy
-scipy
-scikit-learn
-matplotlib
-joblib
+pandas==2.2.3          # 2.2.x: newer builds were blocked by Windows Smart App Control
+pytz==2026.4           # needed by pandas 2.2
+numpy==2.5.3
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+joblib==1.6.0
 
 # data pipeline
-datasketch      # MinHash + LSH near-duplicate removal
-textstat        # readability features
+datasketch==2.0.0      # MinHash + LSH near-duplicate removal
+textstat==0.7.13       # readability features
+nltk==3.10.3           # cmudict for textstat (python -m nltk.downloader cmudict)
 
 # models
-xgboost
-lightgbm        # final model
+xgboost==3.4.1         # final document model (best validation F1)
+lightgbm==4.7.0        # compared booster + sentence-window model
 
 # input layer: Word, PDF, images
-python-docx
-pypdf
-pypdfium2       # renders scanned PDF pages for OCR
-Pillow
-pytesseract     # OCR (needs the Tesseract program installed)
-rapidocr-onnxruntime   # OCR fallback, pip only
-reportlab       # input_experiment.py builds its test PDFs
+python-docx==1.2.0
+pypdf==6.19.0
+pypdfium2==5.13.0      # renders scanned PDF pages for OCR
+Pillow==12.3.0
+pytesseract==0.3.13    # OCR (needs the Tesseract program installed)
+rapidocr-onnxruntime==1.4.4   # OCR fallback, pip only
+reportlab==5.0.1       # input_experiment.py builds its test PDFs
 
 # optional, only for Modelling/finetune (DistilBERT) and run_pipeline.py --use-lm:
-# torch
-# transformers
-# datasets
-# accelerate
+# torch==2.14.0
+# transformers==5.17.0
+# datasets==5.0.1
+# accelerate==1.15.0
