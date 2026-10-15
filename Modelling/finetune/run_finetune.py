@@ -1,7 +1,4 @@
 # run_finetune.py - run the DistilBERT part in order with one command, logging everything.
-# Needs the main run first (python run_all.py): it reads data/unified_clean.csv, data/features.csv
-# and models/test_predictions.csv.
-#
 #   python Modelling/finetune/run_finetune.py                  check -> train -> compare -> demo
 #   python Modelling/finetune/run_finetune.py --checkpoint     resume training after a crash
 #   python Modelling/finetune/run_finetune.py --from-step 3    skip training, model already saved
