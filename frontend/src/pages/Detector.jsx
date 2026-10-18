@@ -1,6 +1,12 @@
 import { Typography } from "@mui/material";
+import InputPanel from "../components/InputPanel";
 
-// Placeholder. F3 (input panel), F4 (result card) and F5 (states) go here.
+// Placeholder for F3, F4, F5
 export default function Detector() {
-  return <Typography variant="h1">Detector</Typography>;
+  return (
+    <div>
+      <Typography variant="h1">Detector</Typography>
+      <InputPanel />
+    </div>
+  );
 }
