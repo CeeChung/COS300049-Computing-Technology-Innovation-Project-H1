@@ -27,7 +27,7 @@ SEED = 42
 warnings.filterwarnings("ignore", message=".*eval_set.*is deprecated.*")
 
 
-# ---------- model zoo: factory + small grid (kept small on purpose: 82k rows x 7 models) ----------
+# model zoo: factory + small grid 
 
 def _xgb(**p):
     from xgboost import XGBClassifier
@@ -153,7 +153,7 @@ def cross_dataset(name, params, df, cols):
     return {"xd_f1": r["f1"], "xd_recall": r["recall"], "xd_roc_auc": r["roc_auc"]}
 
 
-# ---------- figures ----------
+# figures 
 
 def fig_comparison(res, out):
     plt = C.plot_setup()
@@ -234,7 +234,7 @@ def fig_importance(model, name, Xval, yval, cols, train_df, out, csv_dir, n=5000
     return imp
 
 
-# ---------- main ----------
+# main 
 
 def main():
     ap = argparse.ArgumentParser(description="Tune, compare and save all classifiers.")
