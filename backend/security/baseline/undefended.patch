@@ -1,0 +1,115 @@
+diff --git a/backend/app/main.py b/backend/app/main.py
+index ae50986..8923e2d 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -5,6 +5,7 @@ from __future__ import annotations
+ import json
+ import logging
+ from contextlib import asynccontextmanager
++from types import SimpleNamespace
+ 
+ from fastapi import FastAPI
+ from fastapi.middleware.cors import CORSMiddleware
+@@ -13,8 +14,7 @@ from . import errors
+ from .config import settings
+ from .middleware import RequestContextMiddleware
+ from .routes import detect, meta
+-from .services import integrity
+-from .services.worker_pool import InferencePool
++from .services import integrity, predictor
+ 
+ logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+ log = logging.getLogger("app")
+@@ -30,11 +30,11 @@ async def lifespan(app: FastAPI):
+     app.state.model_version = digest[:12]
+     app.state.model_card = json.loads((d / "model_card.json").read_text(encoding="utf-8"))
+ 
+-    app.state.pool = InferencePool(str(d), settings.workers, settings.queue_size, settings.job_timeout_s, settings.n_boot)
+-    app.state.pool.warm_up()
+-    log.info("models verified and loaded in %d workers (version %s)", settings.workers, app.state.model_version)
++    # undefended baseline: models live in the server process itself, no worker pool, no queue limit
++    predictor.init_worker(str(d), settings.n_boot)
++    app.state.pool = SimpleNamespace(ready=True, in_use=0, capacity=0)
++    log.info("UNDEFENDED baseline: models loaded in the server process (version %s)", app.state.model_version)
+     yield
+-    app.state.pool.close()
+ 
+ 
+ def create_app() -> FastAPI:
+diff --git a/backend/app/ml/limits.py b/backend/app/ml/limits.py
+index 5105e0a..707a68d 100644
+--- a/backend/app/ml/limits.py
++++ b/backend/app/ml/limits.py
+@@ -7,12 +7,13 @@ from dataclasses import dataclass
+ 
+ @dataclass(frozen=True)
+ class Limits:
+-    max_text_chars: int = 20_000
+-    pdf_max_pages: int = 20
+-    ocr_max_pages: int = 5
+-    image_max_pixels: int = 12_000_000
+-    docx_max_unzipped: int = 10_000_000
+-    docx_max_ratio: int = 100
++    # undefended baseline: no caps, same as assignment 2
++    max_text_chars: int = 10**12
++    pdf_max_pages: int = 10**12
++    ocr_max_pages: int = 10**12
++    image_max_pixels: int = 10**12
++    docx_max_unzipped: int = 10**12
++    docx_max_ratio: int = 10**12
+ 
+ 
+ LIMITS = Limits()
+diff --git a/backend/app/routes/detect.py b/backend/app/routes/detect.py
+index 5ae62aa..a8e240a 100644
+--- a/backend/app/routes/detect.py
++++ b/backend/app/routes/detect.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++from pathlib import Path
+ from typing import Annotated
+ 
+ from fastapi import APIRouter, Body, File, Request, UploadFile
+@@ -16,10 +17,15 @@ from .examples import DETECT_REQUEST, DETECT_RESPONSE, responses
+ router = APIRouter(prefix="/api/v1", tags=["Detection"])
+ 
+ 
++# undefended baseline: uploads are saved under the name the user sent, nothing is checked
++UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
++
++
+ def _run(request: Request, fn, *args) -> DetectResponse:
+     state = request.app.state
+     try:
+-        result = state.pool.run(fn, *args)
++        # called straight inside async def, so the whole server waits for it
++        result = fn(*args)
+     except InputLimitError as e:
+         raise ApiError(413, e.code, e.message)
+     except UnreadableInput:
+@@ -39,7 +45,7 @@ def _run(request: Request, fn, *args) -> DetectResponse:
+     ),
+     responses={200: {"content": {"application/json": {"example": DETECT_RESPONSE}}}, **responses(413, 422, 500, 503)},
+ )
+-def detect_text(request: Request, body: Annotated[DetectRequest, Body(openapi_examples=DETECT_REQUEST)]):
++async def detect_text(request: Request, body: Annotated[DetectRequest, Body(openapi_examples=DETECT_REQUEST)]):
+     return _run(request, predictor.score_text_job, body.text)
+ 
+ 
+@@ -57,8 +63,10 @@ def detect_text(request: Request, body: Annotated[DetectRequest, Body(openapi_ex
+     responses={200: {"content": {"application/json": {"example": DETECT_RESPONSE}}},
+                **responses(400, 413, 415, 422, 500, 503)},
+ )
+-def detect_file(request: Request, file: Annotated[UploadFile, File(description="The document or image to check.")]):
+-    ext = uploads.check_filename(file.filename)
+-    data = uploads.read_limited(file, settings.max_upload_bytes)
+-    uploads.check_content(data, ext)
++async def detect_file(request: Request, file: Annotated[UploadFile, File(description="The document or image to check.")]):
++    data = await file.read()
++    UPLOAD_DIR.mkdir(exist_ok=True)
++    target = UPLOAD_DIR / file.filename
++    target.write_bytes(data)
++    ext = Path(file.filename).suffix.lower()
+     return _run(request, predictor.score_file_job, data, ext)

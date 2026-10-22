@@ -39,6 +39,9 @@ dataset/
 !models/distilbert_vs_features.csv
 !data/tests_collect_sources.csv
 !figures/*.csv
+!backend/security/dos/results/*.csv
+!backend/security/upload/results/*.csv
+!backend/security/evasion/results/*.csv
 
 # DistilBERT checkpoints and weights (hundreds of MB; not needed by predict.py)
 artifacts/

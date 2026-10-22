@@ -1,0 +1,12 @@
+attack,filename,expected,status,error_code,stored_on_disk,escaped_folder,outcome
+path traversal,'../escaped_upload.txt',400,200,,False,escaped_upload.txt,GOT THROUGH
+windows path traversal,'..\\escaped_upload_win.txt',400,200,,False,escaped_upload_win.txt,GOT THROUGH
+url-encoded traversal,'..%2fescaped_upload.txt',400,200,,True,,GOT THROUGH
+null byte in name,'essay.pdf\x00.exe',400,200,,True,,GOT THROUGH
+exe renamed to .pdf,'essay.pdf',415,422,UNREADABLE_FILE,True,,GOT THROUGH
+exe renamed to .txt,'notes.txt',415,422,UNREADABLE_FILE,True,,GOT THROUGH
+png bytes named .jpg,'pic.jpg',415,200,,True,,GOT THROUGH
+double extension,'report.pdf.exe',415,422,UNREADABLE_FILE,True,,GOT THROUGH
+old .doc format,'old.doc',415,422,UNREADABLE_FILE,True,,GOT THROUGH
+zip-slip inside docx,'resume.docx',415,422,UNREADABLE_FILE,True,,GOT THROUGH
+oversized file,'big.txt',413,413,PAYLOAD_TOO_LARGE,False,,blocked

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
@@ -35,6 +35,10 @@ def image_only_pdf(pages: int, name: str) -> Path:
     OUT.mkdir(exist_ok=True)
     path = OUT / name
     page = Image.new("L", (1240, 1754), 255)  # one modest A4-ish page
+    # some printed lines so OCR has real work to do, like a scanned essay
+    draw = ImageDraw.Draw(page)
+    for row in range(12):
+        draw.text((80, 60 + row * 27), "This scanned line of essay text gives the OCR engine real work to do.", fill=0)
     tmp = OUT / "_page.png"
     page.save(tmp)
     c = canvas.Canvas(str(path), pagesize=A4)
@@ -59,6 +63,7 @@ if __name__ == "__main__":
         text_pdf(60, "pdf_60_pages.pdf"),
         image_only_pdf(30, "scanned_30_pages.pdf"),
         oversized_image("image_16MP.png", 4000),
+        image_only_pdf(5, "scanned_5_pages.pdf"),  # allowed size, the heavy request in dos_probe.py
     ]
     for p in made:
         print(f"{p.name:24} {p.stat().st_size/1000:7.1f} KB")

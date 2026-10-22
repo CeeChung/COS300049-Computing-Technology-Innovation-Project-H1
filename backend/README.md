@@ -93,9 +93,27 @@ not (no route builds a shell command; Tesseract is called with a fixed argument 
 3. **Admission control**: a non-blocking semaphore allows 2 running + 4 queued jobs; the rest get
    503 with `Retry-After` at once instead of piling up.
 
-Measure it: `python security/dos/make_attack_files.py` then, with the server running,
-`python security/dos/dos_probe.py`. A measured run: health stayed at ~2 ms median while a ~1.1 s
-OCR job ran, and a 50-request flood was answered or shed with 503 with the server still up.
+Measured before and after (see `security/README.md`, results in `security/dos/results/`):
+
+Measured on our Windows test laptop, 3 rounds each, raw output in `security/dos/results/`:
+
+| 3 rounds each | before (no defence) | after |
+|---|---|---|
+| `/health` while a 5-page scan is OCR'd | stuck 1.3 to 2.1 s in every round (whole server blocked) | p95 3.2 ms, max 3.6 ms over 39 pings |
+| 30-page scanned PDF | accepted, 8.1 s of OCR | 413 in 9 ms |
+| 60-page PDF, 16 MP image | accepted | 413 in 12 ms and 8 ms |
+| 50 simultaneous checks × 3 | all 150 queued on the event loop | 80 answered, 70 refused with 503 and `Retry-After` at once |
+
+Obvious variations covered: a scan just under the page cap is still bounded by the 10 s job
+timeout; a page with a huge declared size is rendered at a reduced scale or refused; a regular
+expression that backtracks on crafted text would run in a worker and be killed by the same timeout.
+
+**What it costs.** Genuine documents over the caps (a 25-page PDF, a 6-page scan, a 16 MP photo)
+are refused, and the user must split or shrink them. Under load, honest users can get a 503 and
+must retry, which is the price of never freezing. Two worker processes each hold their own copy
+of the models, so peak memory rose from 718 MB to 1,114 MB on our test laptop, and each job pays a little for being sent to
+another process. The 10 s timeout means a slow machine may refuse a dense scan that is within
+the page cap; we chose a fixed bound over an unbounded wait.
 
 ### Unsafe file upload (Intermediate)
 
@@ -106,14 +124,23 @@ refused (400); only allow-listed extensions are accepted (415); and the bytes mu
 type — magic numbers plus a Pillow `verify()` for images, a structure and zip-slip check for
 .docx, a UTF-8 check for text (415).
 
-Measure it: with the server running, `python security/upload/upload_attacks.py` sends the three
-required attacks and eight variations; all are refused.
+Measured before and after on our Windows test laptop (results in `security/upload/results/`,
+raw curl output from `security/curl_demo.ps1`): the undefended version let 10 of 11 attacks
+through. Both `../escaped_upload.txt` and `..\escaped_upload_win.txt` wrote a marker file outside
+`uploads/` (Windows treats `\` as a folder separator too), and nine files, including executables
+named `.pdf` and `.txt`, were stored under the names we chose. With the defence all 11 are refused
+before anything touches the disk, and a normal text file is still accepted.
+
+**What it costs.** Users cannot upload legacy `.doc`, `.rtf`, `.odt` or `.heic` files and must
+convert them first. A file with an odd but harmless name, such as one ending in a dot, is refused
+rather than renamed. Holding the upload in memory caps it at 2 MB per request, and checking the
+bytes adds a few milliseconds before scoring starts.
 
 ## Recording "before"
 
-Both defences must be shown failing without them and holding with them. An undefended version
-does not exist yet: build it on a separate branch (see the team plan), tag it `before-defences`,
-record the attack scripts against it, then record them again on `main`.
+Both defences are shown failing without them and holding with them. The undefended version is
+kept as a patch, `security/baseline/undefended.patch`, applied on a separate `before-defences`
+branch so `main` never contains it. Step-by-step commands are in `security/README.md`.
 
 ## Generative AI statement
 
