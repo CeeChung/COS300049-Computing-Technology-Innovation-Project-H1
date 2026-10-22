@@ -8,7 +8,7 @@
 
 param(
     [ValidateSet("all", "upload", "dos")] [string]$Part = "all",
-    [string]$Url = "http://localhost:8000",
+    [string]$Url = "http://127.0.0.1:8000",  # not localhost, windows tries IPv6 first and adds 200 ms to every request
     [int]$Flood = 30
 )
 

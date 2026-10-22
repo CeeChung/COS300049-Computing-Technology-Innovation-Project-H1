@@ -1,16 +1,17 @@
-# python backend/security/evasion/run_attacks.py --selected data/selected.csv --base-url http://localhost:8000
+# python backend/security/evasion/run_attacks.py --selected data/selected.csv --base-url http://127.0.0.1:8000
+# keep --workers at 2: the server runs 2 jobs and queues 4, extra requests get 503 and must be retried
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from attacks import ATTACKS, apply_attack, paraphrase
+from attacks import ATTACKS, DEFAULT_ATTACKS, apply_attack, paraphrase
 from detect_client import detect
 
 # attacks with signature (text, swap_rate, seed) use apply_attack()
 # paraphrase attack with different signature (text, swap_rate, seed) -> str is handled separately
-CHAR_ATTACKS = [n for n in ATTACKS if n != "paraphrase"]
+CHAR_ATTACKS = DEFAULT_ATTACKS
 RATES = (0.05, 0.10, 0.20, 0.40)
 
 def build_variants(attack_names, rates, swap_rate):
@@ -31,7 +32,7 @@ def build_variants(attack_names, rates, swap_rate):
     return variants
 
 
-def run_attacks(selected, variants, base_url, workers=8, seed=0):
+def run_attacks(selected, variants, base_url, workers=2, seed=0):
     # score original and attack variants of selected texts through detect()."""
     jobs = []
     for _, row in selected.iterrows():
@@ -64,13 +65,13 @@ def run_attacks(selected, variants, base_url, workers=8, seed=0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selected", default="data/selected.csv", help="sample of AI and human texts")
-    ap.add_argument("--base-url", default="http://localhost:8000")
+    ap.add_argument("--base-url", default="http://127.0.0.1:8000")
     ap.add_argument("--attacks", nargs="*", default=CHAR_ATTACKS + ["paraphrase"],
         choices=list(ATTACKS), help="default: all")
     ap.add_argument("--rates", nargs="*", type=float, default=list(RATES),
         help="fraction of characters, default 0.05 0.10 0.20 0.40")
     ap.add_argument("--swap-rate", type=float, default=1.0, help="paraphrase swap_rate")
-    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--workers", type=int, default=2, help="parallel requests, match the server's 2 workers")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="data/attack_results.csv")
     args = ap.parse_args()

@@ -101,7 +101,7 @@ def run(base, oversize):
 def main():
     ap = argparse.ArgumentParser(description="Send unsafe uploads to your own server and record the outcome.")
     ap.add_argument("--label", required=True, choices=["before", "after"])
-    ap.add_argument("--url", default="http://localhost:8000")
+    ap.add_argument("--url", default="http://127.0.0.1:8000")  # not localhost, windows tries IPv6 first and adds 200 ms to every request
     ap.add_argument("--oversize-bytes", type=int, default=3_000_000)
     args = ap.parse_args()
 

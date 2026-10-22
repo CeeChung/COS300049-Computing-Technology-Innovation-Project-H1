@@ -176,7 +176,7 @@ def save_csv(path, rows):
 def main():
     ap = argparse.ArgumentParser(description="Measure the DoS defence on your own running server.")
     ap.add_argument("--label", required=True, choices=["before", "after"])
-    ap.add_argument("--url", default="http://localhost:8000")
+    ap.add_argument("--url", default="http://127.0.0.1:8000")  # not localhost, windows tries IPv6 first and adds 200 ms to every request
     ap.add_argument("--server-pid", type=int, default=None, help="uvicorn's pid, to measure peak memory")
     ap.add_argument("--heavy", default="scanned_5_pages.pdf", help="file in security/dos/files used as the heavy request")
     ap.add_argument("--flood", type=int, default=50)

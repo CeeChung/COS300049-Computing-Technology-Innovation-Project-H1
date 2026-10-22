@@ -150,10 +150,8 @@ ATTACKS: dict[str, Callable] = {
     "paraphrase": paraphrase,
 }
 
-DEFAULT_ATTACKS = [
-    "cyrillic", "greek", "zero_width", "bidi",
-    "unusual_spaces", "fullwidth", "mixed", "legacy_char"
-]
+# every character attack; built from ATTACKS so a name can never point at a missing function
+DEFAULT_ATTACKS = [n for n in ATTACKS if n != "paraphrase"]
 
 
 def apply_attack(name: str, text: str, rate: float, seed: int) -> tuple[str, int]:

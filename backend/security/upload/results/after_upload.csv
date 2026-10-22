@@ -1,0 +1,12 @@
+attack,filename,expected,status,error_code,stored_on_disk,escaped_folder,outcome
+path traversal,'../escaped_upload.txt',400,400,INVALID_FILENAME,False,,blocked
+windows path traversal,'..\\escaped_upload_win.txt',400,400,INVALID_FILENAME,False,,blocked
+url-encoded traversal,'..%2fescaped_upload.txt',400,400,INVALID_FILENAME,False,,blocked
+null byte in name,'essay.pdf\x00.exe',400,400,INVALID_FILENAME,False,,blocked
+exe renamed to .pdf,'essay.pdf',415,415,CONTENT_TYPE_MISMATCH,False,,blocked
+exe renamed to .txt,'notes.txt',415,415,CONTENT_TYPE_MISMATCH,False,,blocked
+png bytes named .jpg,'pic.jpg',415,415,CONTENT_TYPE_MISMATCH,False,,blocked
+double extension,'report.pdf.exe',415,415,UNSUPPORTED_FILE_TYPE,False,,blocked
+old .doc format,'old.doc',415,415,UNSUPPORTED_FILE_TYPE,False,,blocked
+zip-slip inside docx,'resume.docx',415,415,UNSAFE_ARCHIVE,False,,blocked
+oversized file,'big.txt',413,413,PAYLOAD_TOO_LARGE,False,,blocked

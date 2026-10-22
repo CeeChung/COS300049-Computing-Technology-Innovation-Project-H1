@@ -95,12 +95,14 @@ not (no route builds a shell command; Tesseract is called with a fixed argument 
 
 Measured before and after (see `security/README.md`, results in `security/dos/results/`):
 
+Measured on our Windows test laptop, 3 rounds each, raw output in `security/dos/results/`:
+
 | 3 rounds each | before (no defence) | after |
 |---|---|---|
-| `/health` while a 5-page scan is OCR'd | one ping per round waited 5.9 to 6.3 s (whole server blocked) | p95 5.3 ms, max 11 ms over 177 pings |
-| 30-page scanned PDF | accepted, 35 s of OCR | 413 in 10 ms |
-| 60-page PDF, 16 MP image | accepted | 413 in under 100 ms |
-| 50 simultaneous checks × 3 | all 150 queued on the event loop | 42 answered, 108 refused with 503 and `Retry-After` at once |
+| `/health` while a 5-page scan is OCR'd | stuck 1.3 to 2.1 s in every round (whole server blocked) | p95 3.2 ms, max 3.6 ms over 39 pings |
+| 30-page scanned PDF | accepted, 8.1 s of OCR | 413 in 9 ms |
+| 60-page PDF, 16 MP image | accepted | 413 in 12 ms and 8 ms |
+| 50 simultaneous checks × 3 | all 150 queued on the event loop | 80 answered, 70 refused with 503 and `Retry-After` at once |
 
 Obvious variations covered: a scan just under the page cap is still bounded by the 10 s job
 timeout; a page with a huge declared size is rendered at a reduced scale or refused; a regular
@@ -109,7 +111,7 @@ expression that backtracks on crafted text would run in a worker and be killed b
 **What it costs.** Genuine documents over the caps (a 25-page PDF, a 6-page scan, a 16 MP photo)
 are refused, and the user must split or shrink them. Under load, honest users can get a 503 and
 must retry, which is the price of never freezing. Two worker processes each hold their own copy
-of the models, so memory rises by about 180 MB in our run, and each job pays a little for being sent to
+of the models, so peak memory rose from 718 MB to 1,114 MB on our test laptop, and each job pays a little for being sent to
 another process. The 10 s timeout means a slow machine may refuse a dense scan that is within
 the page cap; we chose a fixed bound over an unbounded wait.
 
@@ -122,11 +124,12 @@ refused (400); only allow-listed extensions are accepted (415); and the bytes mu
 type — magic numbers plus a Pillow `verify()` for images, a structure and zip-slip check for
 .docx, a UTF-8 check for text (415).
 
-Measured before and after (results in `security/upload/results/`, raw curl output from
-`security/curl_demo.ps1`): the undefended version let 10 of 11 attacks through (a marker file was
-written outside `uploads/` by `../escaped_upload.txt`, executables were stored under `.pdf` and
-`.txt` names); with the defence all 11 are refused before anything touches the disk, and a normal
-text file is still accepted.
+Measured before and after on our Windows test laptop (results in `security/upload/results/`,
+raw curl output from `security/curl_demo.ps1`): the undefended version let 10 of 11 attacks
+through. Both `../escaped_upload.txt` and `..\escaped_upload_win.txt` wrote a marker file outside
+`uploads/` (Windows treats `\` as a folder separator too), and nine files, including executables
+named `.pdf` and `.txt`, were stored under the names we chose. With the defence all 11 are refused
+before anything touches the disk, and a normal text file is still accepted.
 
 **What it costs.** Users cannot upload legacy `.doc`, `.rtf`, `.odt` or `.heic` files and must
 convert them first. A file with an odd but harmless name, such as one ending in a dot, is refused

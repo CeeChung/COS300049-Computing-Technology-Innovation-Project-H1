@@ -73,15 +73,18 @@ Commit `backend/security/dos/results` and `backend/security/upload/results` ther
 
 ## What to expect
 
-From a run on a 2-core Linux machine, 3 rounds each (yours will differ a little):
+From our Windows test laptop, 3 rounds each (a slower machine shows bigger "before" delays):
 
 | Test | Before | After |
 |---|---|---|
-| `/health` while a 5-page scan is OCR'd | every round one ping waited 5.9 to 6.3 s | 177 pings, p95 5.3 ms, max 11 ms |
-| 30-page scanned PDF | 200 after 35 s of OCR | 413 in 10 ms |
+| `/health` while a 5-page scan is OCR'd | one ping per round stuck 1.3 to 2.1 s | 39 pings, p95 3.2 ms, max 3.6 ms |
+| 30-page scanned PDF | 200 after 8.1 s of OCR | 413 in 9 ms |
 | 60-page PDF / 16 MP image | 200 | 413 |
-| 50 simultaneous checks, 3 rounds | 150 × 200, all waiting in line | 42 × 200, 108 × 503 with `Retry-After: 5` |
-| upload attacks blocked | 1 of 11, a marker file escaped the folder | 11 of 11, nothing written to disk |
+| 50 simultaneous checks, 3 rounds | 150 × 200, all waiting in line | 80 × 200, 70 × 503 with `Retry-After: 5` |
+| upload attacks blocked | 1 of 11, two marker files escaped the folder | 11 of 11, nothing written to disk |
+
+The result CSVs are kept in Git by exceptions in the top-level `.gitignore`, which otherwise
+ignores every `*.csv` from Assignment 2.
 
 ## Recording the video
 
