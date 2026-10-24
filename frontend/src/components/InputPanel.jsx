@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
-import { Card, CardContent, Stack, Tabs, Tab, Box, Button, TextField, Alert } from '@mui/material';
-import { MAX_CHARS, validateText } from "../validation";
+import { Card, CardContent, Stack, Tabs, Tab, Box, Button, TextField, Alert, FormHelperText, Typography } from '@mui/material';
+import { ALLOWED_EXTENSIONS, MAX_CHARS, validateFile, validateText } from "../validation";
 
 export default function InputPanel ({ onSubmit, loading = false}){
 
@@ -14,12 +14,32 @@ export default function InputPanel ({ onSubmit, loading = false}){
     const showError = showValidation && Boolean(error);
     const showWarning = showValidation && Boolean(warning);
 
+    const [file, setFile] = useState(null);
+    const [fileError, setFileError] = useState(null);
+
+    function handleFileChange(event) {
+    const picked = event.target.files[0];
+    event.target.value = ""; // lets the user pick the same file again later
+    if (!picked) return;
+    const problem = validateFile(picked);
+    setFileError(problem);
+    setFile(problem ? null : picked);
+    }
+
     function handleSubmit(event) {
-        event.preventDefault();
-        if (tab !== "paste") return;
-        setTouched(true);
-        if ( error || loading) return;
-        onSubmit({kind: "text", value: text});
+    event.preventDefault();
+    if (tab === "file") {
+        if (!file) {
+        setFileError(fileError ?? "Choose a file to check.");
+        return;
+        }
+        if (loading) return;
+        onSubmit({ kind: "file", value: file });
+        return;
+    }
+    setTouched(true);
+    if (error || loading) return;
+    onSubmit({ kind: "text", value: text });
     }
 
     return (
@@ -69,7 +89,42 @@ export default function InputPanel ({ onSubmit, loading = false}){
                         )}
                         {tab === "file" && (
                             <Box role="tabpanel" id="panel-file" aria-labelledby="tab-file">
-                                <CardContent>Upload file input</CardContent>
+                                <Stack spacing={1} alignItems="flex-start">
+                                    <Button
+                                    component="label"
+                                    variant="outlined"
+                                    role={undefined}
+                                    tabIndex={-1}
+                                    sx={{ "&:has(input:focus-visible)": { outline: "3px solid", outlineColor: "primary.main", outlineOffset: 2} }}
+                                    >
+                                        Choose file
+                                        <Box
+                                            component="input"
+                                            type="file"
+                                            accept={ ALLOWED_EXTENSIONS.join(",")}
+                                            onChange={handleFileChange}
+                                            aria-describedby={ fileError ? "file-help file-error" : "file-help"}
+                                            aria-invalid={Boolean(fileError)}
+                                            sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}
+                                        />
+                                    </Button>
+                                    <FormHelperText id="file-help">
+                                    {ALLOWED_EXTENSIONS.join(", ")} · up to 2 MB
+                                    </FormHelperText>
+                                    {file && (
+                                        <Stack direction="row" spacing={1} alignItems="center">
+                                            <Typography>Selected: {file.name}</Typography>
+                                            <Button size="small" onClick={() => setFile(null)} aria-label={`Remove ${file.name}`}>
+                                            Remove
+                                            </Button>
+                                        </Stack>
+                                        )}
+                                        {fileError && (
+                                        <FormHelperText id="file-error" error>
+                                            {fileError}
+                                        </FormHelperText>
+                                        )}
+                                </Stack>
                             </Box>
                         )}
                         <Button type="submit" variant="contained" size="large" disabled={loading}>

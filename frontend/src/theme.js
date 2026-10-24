@@ -1,9 +1,9 @@
 import { createTheme } from "@mui/material/styles";
 
 export const colors = {
-  human: "#2a78d6",
+  human: "#2fb33a",
   ai: "#eb6834",
-  humanText: "#1f5fb0",
+  humanText: "#39bd44",
   aiText: "#b8420f",
   humanTint: "#e8f1fc",
   aiTint: "#fdeee8",
@@ -18,9 +18,9 @@ const page = "#f5f7fa";        // page background
 const paper = "#ffffff";       // cards and panels
 
 const theme = createTheme({
-  // 8 px spacing scale: theme.spacing(1) = 8px, spacing(2) = 16px, spacing(3) = 24px ...
+  // 8 px spacing scale: theme.spacing(1) = 8px, spacing(2) = 16px, spacing(3) = 24px, you get the idea
   spacing: 8,
-  shape: { borderRadius: 12 }, // soft corners; cards go a little rounder (below)
+  shape: { borderRadius: 12 },
 
   palette: {
     mode: "light",
@@ -32,7 +32,7 @@ const theme = createTheme({
     text: { primary: ink, secondary: muted },
     background: { default: page, paper },
     divider: line,
-    surface: { soft },            // use as bgcolor: "surface.soft"
+    surface: { soft },  // use as bgcolor: "surface.soft"
     data: colors,
   },
 

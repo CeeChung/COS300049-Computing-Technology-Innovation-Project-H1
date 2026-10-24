@@ -28,3 +28,24 @@ export function validateText(text) {
   }
   return { error: null, warning: null, words };
 }
+
+export const ALLOWED_EXTENSIONS = [".txt", ".md", ".html", ".docx", ".pdf", ".png", ".jpg"];
+export const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
+
+export function getExtension(filename) {
+  const dot = filename.lastIndexOf(".");
+  return dot === -1 ? "" : filename.slice(dot).toLowerCase();
+}
+
+// Returns an error message (string), or null if the file is fine
+export function validateFile(file) {
+  const ext = getExtension(file.name);
+  if (!ALLOWED_EXTENSIONS.includes(ext)) {
+    return `${ext === "" ? "This file has no extension" : `${ext} files are not supported`}. Use ${ALLOWED_EXTENSIONS.join(", ")}.`;
+  }
+  if (file.size === 0) return "This file is empty.";
+  if (file.size > MAX_FILE_BYTES) {
+    return `File must be 2 MB or smaller. This one is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`;
+  }
+  return null;
+}
