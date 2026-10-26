@@ -42,6 +42,7 @@ dataset/
 !backend/security/dos/results/*.csv
 !backend/security/upload/results/*.csv
 !backend/security/evasion/results/*.csv
+!backend/security/evasion/data/*.csv
 
 # DistilBERT checkpoints and weights (hundreds of MB; not needed by predict.py)
 artifacts/
