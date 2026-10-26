@@ -1,7 +1,5 @@
+# Select samples from the test split for attack evaluation, default 500 AI and 500 Human texts
 # python "Data processing/select_samples.py" --n 500 --csv data/unified_clean.csv 
-# Scorer flags:
-# --scorer predict # select texts that are predicted as AI or Human
-# --scorer none # selects text based on raw classification in the dataset
 import argparse
 import subprocess
 import sys
@@ -34,7 +32,7 @@ def main():
     ap.add_argument("--csv", required=True)
     ap.add_argument("--scorer", choices=["predict", "none"], default="predict",
                    help="predict: keep only AI texts that Modelling/predict.py flags as AI;"
-                        "none: blind random selection, no scoring")
+                        "none: blind random selection without scoring")
     ap.add_argument("--predict-path", default=str(ROOT / "Modelling" / "predict.py"))
     ap.add_argument("--model", help="passed to predict.py --model")
     ap.add_argument("--sentence-model", help="passed to predict.py --sentence-model")

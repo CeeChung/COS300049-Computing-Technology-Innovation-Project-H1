@@ -1,6 +1,8 @@
 # Security evidence: before and after
 
 Proof for Section 2.7: each attack works on the undefended version and fails on ours.
+The 2.8 detection-evasion work (threat model, attacks, defence, measurements) is in
+`evasion/README.md`.
 Run everything on your own machine against your own server only.
 
 ## What's in here

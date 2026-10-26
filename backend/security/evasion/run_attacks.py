@@ -23,6 +23,9 @@ SELECTED = HERE / "data" / "selected.csv"
 RESULTS = HERE / "results"
 
 CHAR_ATTACKS = DEFAULT_ATTACKS
+# labels as select_texts.py writes them ("ai"/"human") or as the dataset stores them (1/0),
+# which is what Rohan's Data processing/select_samples.py writes
+AI_LABELS = {"ai", "1", "1.0", "true", "generated", "machine", "llm"}
 RATES = (0.05, 0.10, 0.20, 0.40)
 SEEDS = (0, 1, 2, 3, 4)
 FIELDS = ["id", "label", "attack", "rate", "seed", "n_chars", "n_changed",
@@ -78,7 +81,9 @@ def main():
                     choices=CHAR_ATTACKS + ["paraphrase"])
     ap.add_argument("--rates", nargs="*", type=float, default=list(RATES),
                     help="fraction of characters changed, default 0.05 0.10 0.20 0.40")
-    ap.add_argument("--seeds", nargs="*", type=int, default=list(SEEDS))
+    ap.add_argument("--seeds", nargs="*", type=int, help="exact seeds to use, overrides --seed/--n-seeds")
+    ap.add_argument("--seed", type=int, default=0, help="first seed; the next ones are seed+1, seed+2 ...")
+    ap.add_argument("--n-seeds", type=int, default=len(SEEDS), help="how many seeds AI texts get (default 5)")
     ap.add_argument("--swap-rate", type=float, default=1.0, help="share of known words paraphrase swaps")
     ap.add_argument("--limit", type=int, help="only the first N texts of each label, for a quick test")
     ap.add_argument("--workers", type=int, default=4)
@@ -87,12 +92,15 @@ def main():
     args = ap.parse_args()
 
     selected = pd.read_csv(args.selected)
+    is_ai = selected["label"].astype(str).str.strip().str.lower().isin(AI_LABELS)
+    selected["label"] = is_ai.map({True: "ai", False: "human"})
     if args.limit:
         selected = selected.groupby("label", group_keys=False).head(args.limit)
     out = Path(args.out) if args.out else RESULTS / f"{args.label}_raw.csv"
     out.parent.mkdir(exist_ok=True)
 
-    jobs = build_jobs(selected, args.attacks, args.rates, args.seeds, args.swap_rate)
+    seeds = args.seeds or list(range(args.seed, args.seed + args.n_seeds))
+    jobs = build_jobs(selected, args.attacks, args.rates, seeds, args.swap_rate)
     done = set()
     if args.resume and out.exists():
         prev = pd.read_csv(out)
