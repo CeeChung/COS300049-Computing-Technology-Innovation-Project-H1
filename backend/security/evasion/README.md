@@ -7,6 +7,45 @@ characters and its style features change, so AI-written text can be judged "huma
 We attack our own running API, measure how often it works, add a defence, and measure again with
 the same texts, the same seeds and the same scripts. Only ever run this against your own app.
 
+## Threat model (written by Rohan)
+
+### Who attacks
+A user who submits AI-generated text and wants it judged human. They only have public access to
+`/api/v1/detect`, not to the model or the server.
+
+### What they want
+To make the model give a different verdict by using characters that look the same to a reader but
+are processed differently.
+
+### What they can do
+Replace characters so the text looks unchanged to a human reader but uses different Unicode
+characters, or replace words with synonyms. Every response returns a score, so the attacker can
+see which change works and try again.
+
+### Attacks tested
+
+| Attack | Description |
+| --- | --- |
+| Cyrillic look-alikes | Cyrillic letters that look like Latin ones but are different characters |
+| Greek look-alikes | Greek letters that look like Latin ones but are different characters |
+| Armenian & Cherokee look-alikes | the same trick with alphabets the first defence did not cover, to test an attacker who adapts |
+| Zero-width characters | invisible characters inserted between letters |
+| Bidi controls | bidirectional control characters inserted between letters |
+| Unusual spaces | normal spaces replaced with other Unicode space characters |
+| Fullwidth characters | letters replaced by their fullwidth forms |
+| Mixed | all of the character attacks together, each with a share of the rate |
+| Paraphrase | known words swapped for synonyms |
+
+Each character attack is run at 5, 10, 20 and 40% of characters.
+
+### Attacks that do not apply
+
+- **Access control**: the endpoint is a public, stateless scoring call with no accounts and no
+  stored or personal data to reach.
+- **SSRF**: submissions are processed locally; the server makes no outbound requests.
+- **Command injection**: text goes straight to the model and never through a system command.
+- **SQL injection**: there is no database; a submission is only scored.
+
 ## Files
 
 | File | What it does |
@@ -14,9 +53,10 @@ the same texts, the same seeds and the same scripts. Only ever run this against 
 | `attacks.py` | the attacks: Cyrillic and Greek look-alikes, zero-width, bidi controls, unusual spaces, fullwidth, mixed, paraphrase, and Armenian & Cherokee look-alikes (`unseen_lookalikes`, kept out of the first defence to test an attacker who adapts) |
 | `detect_client.py` | sends one text to `POST /api/v1/detect`, retrying politely when the server is busy |
 | `select_texts.py` | picks the fixed set: 500 AI test texts the app catches, 500 human test texts |
+| `Data processing/select_samples.py` | Rohan's offline alternative: the same kind of selection using `Modelling/predict.py`, no server needed (`--scorer none` picks by dataset label only); it writes `data/selected.csv` at the repo root, so pass `--selected ../data/selected.csv` to `run_attacks.py` (from `backend`) |
 | `data/selected.csv` | that fixed set, committed so everyone measures the same texts |
 | `run_attacks.py` | scores every text unchanged and attacked: AI texts at 4 strengths × 5 seeds, human texts once |
-| `evaluate.py` | evasion rate per attack and strength, 95% bootstrap intervals, human false positives |
+| `evaluate.py` | evasion rate per attack and strength, 95% bootstrap intervals, spread across seeds, share of characters actually changed, per-seed table, human false positives; `--count-uncertain` also counts "uncertain" as evasion |
 | `compare.py` | before vs after chart and table |
 | `baseline_check.py` | which attacks the app's existing cleaning already undoes (no server needed) |
 | `costs.py` | what the defence costs: clean texts changed, extra time, false positives, multilingual warnings |
@@ -49,7 +89,7 @@ python security/evasion/evaluate.py --label before
 python security/evasion/compare.py
 ```
 
-If it stops part way, run the same command with `--resume`. Then stop the server and switch the
+If it stops part way, run the same command with `--resume`. `--n-seeds 3` runs fewer seeds for a quicker check. Then stop the server and switch the
 defence back on (from the repo folder):
 
 ```powershell
