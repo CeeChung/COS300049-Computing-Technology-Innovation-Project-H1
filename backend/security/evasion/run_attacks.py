@@ -1,91 +1,125 @@
-# python backend/security/evasion/run_attacks.py --selected data/selected.csv --base-url http://127.0.0.1:8000
-# keep --workers at 2: the server runs 2 jobs and queues 4, extra requests get 503 and must be retried
+# sends every selected text, unchanged and attacked, through POST /api/v1/detect and records the verdict
+# usage, server running, from the backend folder:
+#   python security/evasion/run_attacks.py --label before
+#   python security/evasion/run_attacks.py --label after
+# AI texts get every attack x rate x seed (the evasion measurement)
+# human texts get every attack x rate once, seed 0 (the false positive check)
+# results go to security/evasion/results/<label>_raw.csv; --resume carries on after a crash
+# keep --workers at 4 or less: the server runs 2 jobs and queues 4, anything more gets 503 and is retried
 
 import argparse
+import csv
+import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pandas as pd
 
-from attacks import ATTACKS, DEFAULT_ATTACKS, apply_attack, paraphrase
-from detect_client import detect
+from attacks import DEFAULT_ATTACKS, apply_attack, paraphrase
+from detect_client import BASE_URL, detect
 
-# attacks with signature (text, swap_rate, seed) use apply_attack()
-# paraphrase attack with different signature (text, swap_rate, seed) -> str is handled separately
+HERE = Path(__file__).resolve().parent
+SELECTED = HERE / "data" / "selected.csv"
+RESULTS = HERE / "results"
+
 CHAR_ATTACKS = DEFAULT_ATTACKS
 RATES = (0.05, 0.10, 0.20, 0.40)
-
-def build_variants(attack_names, rates, swap_rate):
-    # (attack, rate, fn) where fn(text, seed) -> (attacked_text, n_changed or None)
-    variants = []
-    for name in attack_names:
-        if name == "paraphrase":
-            variants.append((
-                name, swap_rate, lambda text, seed:
-                    (paraphrase(text, swap_rate=swap_rate, seed=seed), None)
-            ))
-        else:
-            for rate in rates:
-                variants.append((
-                    name, rate, lambda text, seed, n=name, r=rate:
-                        apply_attack(n, text, r, seed)
-                ))
-    return variants
+SEEDS = (0, 1, 2, 3, 4)
+FIELDS = ["id", "label", "attack", "rate", "seed", "n_chars", "n_changed",
+          "verdict", "probability", "error", "ms"]
 
 
-def run_attacks(selected, variants, base_url, workers=2, seed=0):
-    # score original and attack variants of selected texts through detect()."""
+def attacked(text, attack, rate, seed, swap_rate):
+    # (attacked text, characters changed); paraphrase swaps words so it has no character count
+    if attack == "original":
+        return text, 0
+    if attack == "paraphrase":
+        return paraphrase(text, swap_rate=swap_rate, seed=seed), ""
+    return apply_attack(attack, text, rate, seed)
+
+
+def build_jobs(selected, attacks, rates, seeds, swap_rate):
+    # one job per (text, attack, rate, seed); the original is scored once per text
     jobs = []
     for _, row in selected.iterrows():
-        text = str(row["text"])
-        base = {"id": row["id"], "label": row["label"], "n_chars": len(text)}
-        
-        jobs.append({
-            **base,
-            "attack": "original",
-            "rate": 0.0,
-            "n_changed": 0,
-            "attacked_text": text
-        })
-        
-        for name, rate, fn in variants:
-            attacked, n_changed = fn(text, seed)
-            jobs.append({
-                **base,
-                "attack": name,
-                "rate": rate,
-                "n_changed": n_changed,
-                "attacked_text": attacked
-            })
+        text_seeds = seeds if row["label"] == "ai" else seeds[:1]
+        jobs.append((row, "original", 0.0, 0))
+        for attack in attacks:
+            for seed in text_seeds:
+                if attack == "paraphrase":
+                    jobs.append((row, attack, swap_rate, seed))
+                else:
+                    for rate in rates:
+                        jobs.append((row, attack, rate, seed))
+    return jobs
 
-    with ThreadPoolExecutor(workers) as ex:
-        results = list(ex.map(lambda j: detect(j["attacked_text"], base_url), jobs))
-    return pd.DataFrame([{**j, **r} for j, r in zip(jobs, results)])
+
+def key(id_, attack, rate, seed):
+    return f"{id_}|{attack}|{float(rate):.2f}|{int(seed)}"
+
+
+def run_one(job, base_url, swap_rate):
+    row, attack, rate, seed = job
+    text, n_changed = attacked(str(row["text"]), attack, rate, seed, swap_rate)
+    start = time.perf_counter()
+    res = detect(text, base_url)
+    ms = (time.perf_counter() - start) * 1000
+    return {"id": row["id"], "label": row["label"], "attack": attack, "rate": rate, "seed": seed,
+            "n_chars": len(text), "n_changed": n_changed, "verdict": res["verdict"],
+            "probability": res["probability"], "error": res["error"], "ms": round(ms, 1)}
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--selected", default="data/selected.csv", help="sample of AI and human texts")
-    ap.add_argument("--base-url", default="http://127.0.0.1:8000")
+    ap = argparse.ArgumentParser(description="Score every selected text, unchanged and attacked.")
+    ap.add_argument("--label", required=True, choices=["before", "after"])
+    ap.add_argument("--selected", default=str(SELECTED))
+    ap.add_argument("--base-url", default=BASE_URL)
     ap.add_argument("--attacks", nargs="*", default=CHAR_ATTACKS + ["paraphrase"],
-        choices=list(ATTACKS), help="default: all")
+                    choices=CHAR_ATTACKS + ["paraphrase"])
     ap.add_argument("--rates", nargs="*", type=float, default=list(RATES),
-        help="fraction of characters, default 0.05 0.10 0.20 0.40")
-    ap.add_argument("--swap-rate", type=float, default=1.0, help="paraphrase swap_rate")
-    ap.add_argument("--workers", type=int, default=2, help="parallel requests, match the server's 2 workers")
-    ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--out", default="data/attack_results.csv")
+                    help="fraction of characters changed, default 0.05 0.10 0.20 0.40")
+    ap.add_argument("--seeds", nargs="*", type=int, default=list(SEEDS))
+    ap.add_argument("--swap-rate", type=float, default=1.0, help="share of known words paraphrase swaps")
+    ap.add_argument("--limit", type=int, help="only the first N texts of each label, for a quick test")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--resume", action="store_true", help="skip jobs already in the results file")
+    ap.add_argument("--out", help="default security/evasion/results/<label>_raw.csv")
     args = ap.parse_args()
 
     selected = pd.read_csv(args.selected)
-    variants = build_variants(args.attacks, args.rates, args.swap_rate)
-    n_variants = len(variants) + 1
-    
-    print(f"{len(selected)} texts x {n_variants} variants (original + {len(variants)} attacked)")
-    print(f"{len(selected) * n_variants} requests") 
+    if args.limit:
+        selected = selected.groupby("label", group_keys=False).head(args.limit)
+    out = Path(args.out) if args.out else RESULTS / f"{args.label}_raw.csv"
+    out.parent.mkdir(exist_ok=True)
 
-    out = run_attacks(selected, variants, args.base_url, args.workers, args.seed)
-    out.to_csv(args.out, index=False)
-    print(f"wrote {args.out} ({out['error'].notna().sum()} failed requests)")
+    jobs = build_jobs(selected, args.attacks, args.rates, args.seeds, args.swap_rate)
+    done = set()
+    if args.resume and out.exists():
+        prev = pd.read_csv(out)
+        prev = prev[prev["error"].isna()]  # failed requests are tried again
+        done = {key(*r) for r in prev[["id", "attack", "rate", "seed"]].itertuples(index=False)}
+        prev.to_csv(out, index=False)
+    else:
+        with open(out, "w", newline="", encoding="utf-8") as fh:
+            csv.DictWriter(fh, FIELDS).writeheader()
+    todo = [j for j in jobs if key(j[0]["id"], j[1], j[2], j[3]) not in done]
+    print(f"{len(selected)} texts, {len(jobs)} requests in total, {len(todo)} to send -> {out}")
+
+    start, failed = time.time(), 0
+    batch = 400
+    with ThreadPoolExecutor(args.workers) as ex:
+        for i in range(0, len(todo), batch):
+            rows = list(ex.map(lambda j: run_one(j, args.base_url, args.swap_rate), todo[i:i + batch]))
+            # appended batch by batch so a crash loses at most one batch
+            with open(out, "a", newline="", encoding="utf-8") as fh:
+                csv.DictWriter(fh, FIELDS).writerows(rows)
+            failed += sum(r["error"] is not None for r in rows)
+            n = min(i + batch, len(todo))
+            rate = n / max(time.time() - start, 1e-9)
+            print(f"  {n}/{len(todo)}  {rate:.0f} req/s  about {(len(todo) - n) / rate / 60:.0f} min left  "
+                  f"failed {failed}", end="\r")
+    print(f"\ndone in {(time.time() - start) / 60:.1f} min, {failed} failed requests"
+          + (" (rerun with --resume to retry them)" if failed else ""))
 
 
 if __name__ == "__main__":

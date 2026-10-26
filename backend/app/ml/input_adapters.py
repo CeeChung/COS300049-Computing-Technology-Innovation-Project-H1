@@ -278,7 +278,10 @@ def load_input(source: str | bytes, kind: str = "paste") -> dict:
 
     if looks_like_markdown(text):
         text, n = markdown_to_prose(text); notes += n; steps.append("markdown -> prose")
-    text = clean.normalise_text(text)
+    text, n_disguised = clean.normalise_with_report(text)  # 2.8 defence: look-alikes and hidden characters undone
+    if n_disguised >= clean.WARN_AT:
+        notes.append(f"{n_disguised} disguised characters (look-alike letters or hidden formatting) "
+                     "were found and cleaned before scoring")
     text, n_masked = clean.mask_pii(text)
     steps.append("normalise + mask" + (f" ({n_masked} masked)" if n_masked else ""))
     if len(text.split()) < 25:
