@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Text Detector — Simple &amp; Friendly Writing Check</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+    @layer base { 
+      html, body { margin: 0; padding: 0; } 
+      body { overscroll-behavior: none; } 
+      main > :first-child { margin-top: 0 !important; } 
+      main > :last-child { margin-bottom: 0 !important; } 
+    } 
+    ::-webkit-scrollbar { display: none; }
+  </style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-lowest": "#ffffff",
+            "background": "#ecfef3",
+            "surface": "#ecfef3",
+            "on-surface": "#101e18",
+            "on-surface-variant": "#414844",
+            "surface-container-low": "#e6f8ed",
+            "surface-container": "#e0f2e7",
+            "surface-container-high": "#dbece2",
+            "primary": "#325346",
+            "primary-container": "#4a6b5d",
+            "on-primary": "#ffffff",
+            "secondary-container": "#c8ebd7",
+            "on-secondary-fixed": "#012115",
+            "secondary": "#466556",
+            "outline": "#727974",
+            "outline-variant": "#c1c8c3",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          "fontFamily": {
+            "sans": ["Plus Jakarta Sans", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-sans text-[15px] antialiased min-h-screen flex flex-col justify-between selection:bg-secondary-container selection:text-on-secondary-fixed">
+<!-- TOP HEADER: Minimal, Peaceful, Non-technical -->
+<header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-[#d8ebe0]">
+<div class="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+<!-- Brand / Logo -->
+<a class="flex items-center gap-2.5 group" href="#">
+<div class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[20px]">spa</span>
+</div>
+<div class="flex flex-col">
+<span class="font-bold text-base sm:text-lg text-on-surface tracking-tight leading-none">AI Text Detector</span>
+<span class="text-xs text-secondary mt-0.5 font-medium">For Teachers &amp; Students</span>
+</div>
+</a>
+<!-- Simple, clean header actions -->
+<div class="flex items-center gap-3">
+<a class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container font-medium text-sm transition-colors" href="#how-it-works">
+<span class="material-symbols-outlined text-[18px]">help_outline</span>
+<span>How It Works</span>
+</a>
+<button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#c2dad0] text-secondary hover:bg-white text-sm font-medium transition-colors" onclick="document.getElementById('mainInputText').value = ''; updateCounters();">
+<span class="material-symbols-outlined text-[16px]">refresh</span>
+<span>New Check</span>
+</button>
+</div>
+</div>
+</header>
+<main class="w-full flex-1">
+<div class="max-w-[1140px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-8">
+<!-- WELCOMING PAGE TITLE -->
+<div class="text-center sm:text-left max-w-2xl">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed text-xs font-semibold mb-2">
+<span class="material-symbols-outlined text-[14px]">school</span> Classroom &amp; Study Friendly
+        </span>
+<h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Check Writing for AI Patterns</h1>
+<p class="text-on-surface-variant text-sm sm:text-base mt-1.5 leading-relaxed">
+          Paste an essay, assignment, or paper to check whether it sounds human or AI-generated.
+        </p>
+</div>
+<!-- MAIN TWO-COLUMN WORKSPACE: Input on Left, Friendly Results on Right -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT COLUMN: Friendly Input Box (5 Cols) -->
+<div class="lg:col-span-5 flex flex-col gap-4">
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm border border-[#d6e7dc] p-5 flex flex-col gap-4">
+<!-- Clear Input Mode Tabs -->
+<div class="flex items-center justify-between">
+<div class="inline-flex p-1 bg-surface-container rounded-xl text-xs font-semibold">
+<button class="px-3.5 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface shadow-xs transition-all" id="tabPaste">
+                  Paste Text
+                </button>
+<button class="px-3.5 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface transition-all" id="tabUpload">
+                  Upload File
+                </button>
+</div>
+<span class="text-xs text-secondary flex items-center gap-1 font-medium">
+<span class="material-symbols-outlined text-[16px]">verified_user</span> Private &amp; not saved
+              </span>
+</div>
+<!-- Drag & Drop Upload Zone (Toggled via tab) -->
+<div class="hidden flex-col items-center justify-center p-8 rounded-xl bg-surface-container-low border-2 border-dashed border-[#b9d5c6] text-center gap-2" id="dropzoneContainer">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-primary mb-1">
+<span class="material-symbols-outlined text-[24px]">upload_file</span>
+</div>
+<p class="font-semibold text-on-surface text-sm">Drop your document here</p>
+<p class="text-xs text-on-surface-variant">Word (.docx), PDF, or Text (.txt)</p>
+<label class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold cursor-pointer hover:bg-primary-container transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[16px]">folder_open</span>
+<span>Choose Document</span>
+<input accept=".docx,.pdf,.txt" class="hidden" id="fileUploadInput" type="file"/>
+</label>
+</div>
+<!-- Text Area Input -->
+<div class="flex flex-col gap-2" id="textareaWrapper">
+<textarea class="w-full bg-surface-container-low text-on-surface p-3.5 rounded-xl text-sm leading-relaxed border border-transparent focus:border-[#4a6b5d] focus:bg-white focus:outline-none transition-all placeholder:text-[#889890]" id="mainInputText" placeholder="Paste the student's paper, paragraph, or homework here..." rows="11">The advent of large multimodal models represents a pivotal milestone in contemporary computational science. By systematically orchestrating vast token sequence spaces, these algorithms autonomously synthesize contextual representations with unprecedented grammatical regularity. Furthermore, the convergence of deep structural attention layers and multi-head cross-entropy minimization allows for the continuous generation of essays, technical abstracts, and discursive treatises. Such mechanisms seamlessly replicate syntactical cadences and maintain coherent semantic trajectories across extensive paragraphs, often eluding basic heuristic filters.</textarea>
+<!-- Word & Character Counts -->
+<div class="flex items-center justify-between text-xs text-on-surface-variant px-1 font-medium">
+<div class="flex items-center gap-2">
+<span class="text-on-surface font-semibold" id="wordCountLabel">184 words</span>
+<span>•</span>
+<span id="charCountLabel">1,420 / 20,000 characters</span>
+</div>
+<span class="text-secondary font-medium">Ready to scan</span>
+</div>
+</div>
+<!-- Gentle Advice Tip -->
+<div class="flex items-start gap-2.5 p-3 rounded-xl bg-surface-container-low text-on-surface-variant text-xs leading-relaxed">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5">lightbulb</span>
+<span><strong>Helpful Tip:</strong> Longer passages (over 50 words) provide much more reliable results for student assignments.</span>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2">
+<button class="text-xs text-secondary hover:text-on-surface font-medium px-2 py-1.5 rounded-lg hover:bg-surface-container transition-colors" id="btnClear">
+                  Clear
+                </button>
+<button class="text-xs text-secondary hover:text-on-surface font-medium px-2 py-1.5 rounded-lg hover:bg-surface-container transition-colors" id="btnTrySample">
+                  Try Sample Text
+                </button>
+</div>
+<button class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-white text-sm font-semibold shadow-sm transition-all active:scale-[0.98]" id="btnAnalyze">
+<span class="material-symbols-outlined text-[18px]">search_check</span>
+<span>Check for AI</span>
+</button>
+</div>
+</div>
+<!-- Quick Clean Feature Highlights (No technical specs) -->
+<div class="px-2 py-1 flex items-center justify-around text-xs text-secondary">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">visibility_off</span> Never shared or kept
+            </span>
+<span>•</span>
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">bolt</span> Instant result
+            </span>
+<span>•</span>
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">menu_book</span> Essay-ready
+            </span>
+</div>
+</div>
+<!-- RIGHT COLUMN: Approachable Result Card (7 Cols) -->
+<div class="lg:col-span-7 flex flex-col gap-4">
+<!-- Primary Verdict Card -->
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm border border-[#d6e7dc] p-6 flex flex-col gap-5">
+<!-- Top Verdict Header -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-2xl bg-[#feebe8] text-[#c0392b] flex items-center justify-center shadow-xs shrink-0">
+<span class="material-symbols-outlined text-[26px]">smart_toy</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Verdict</span>
+<span class="px-2 py-0.5 rounded-full bg-[#fde8e5] text-[#b3261e] text-xs font-bold">
+                      Confidence: Very High
+                    </span>
+</div>
+<h2 class="text-xl sm:text-2xl font-bold text-on-surface tracking-tight mt-0.5">Likely AI-Generated</h2>
+</div>
+</div>
+<!-- Document origin chip -->
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container text-secondary text-xs font-medium">
+<span class="material-symbols-outlined text-[15px]">description</span>
+                Scanned from PDF document (2 pages)
+              </span>
+</div>
+<!-- Plain-English Summary -->
+<p class="text-sm text-on-surface-variant leading-relaxed bg-surface-container-low p-3.5 rounded-xl border border-[#d6e7dc]">
+              Most sentences in this draft follow repetitive, overly uniform patterns characteristic of AI writing assistants rather than personal student voice.
+            </p>
+<!-- Visual Friendly Balance Bar (AI vs Human) -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between text-xs sm:text-sm font-semibold">
+<span class="flex items-center gap-1.5 text-[#c0392b]">
+<span class="w-2.5 h-2.5 rounded-full bg-[#e76f51]"></span>
+                  AI Content: 87%
+                </span>
+<span class="flex items-center gap-1.5 text-[#2a9d8f]">
+                  Human Content: 13%
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#2a9d8f]"></span>
+</span>
+</div>
+<!-- Two-tone bar -->
+<div class="w-full h-3.5 bg-surface-container rounded-full overflow-hidden flex">
+<div class="h-full bg-gradient-to-r from-[#e76f51] to-[#e63946] rounded-l-full transition-all duration-500" style="width: 87%;"></div>
+<div class="h-full bg-[#2a9d8f] rounded-r-full transition-all duration-500" style="width: 13%;"></div>
+</div>
+</div>
+<!-- 3 Everyday Easy Indicators (Replacing Perplexity / Burstiness) -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+<div class="p-3.5 rounded-xl bg-surface-container-low flex flex-col gap-1">
+<span class="text-xs text-on-surface-variant font-medium">Sentence Variety</span>
+<span class="text-base font-bold text-[#c0392b] flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">straighten</span> Low Variety
+                </span>
+<span class="text-[11px] text-on-surface-variant">Uniform sentence lengths</span>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low flex flex-col gap-1">
+<span class="text-xs text-on-surface-variant font-medium">Repetition</span>
+<span class="text-base font-bold text-[#b36b00] flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">repeat</span> Noticeable
+                </span>
+<span class="text-[11px] text-on-surface-variant">Recurring phrase structures</span>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low flex flex-col gap-1">
+<span class="text-xs text-on-surface-variant font-medium">Readability</span>
+<span class="text-base font-bold text-[#2a9d8f] flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">menu_book</span> College Level
+                </span>
+<span class="text-[11px] text-on-surface-variant">Smooth grammatical flow</span>
+</div>
+</div>
+</div>
+<!-- Clean Sentence Breakdown Bar -->
+<div class="p-4 rounded-xl bg-surface-container-lowest border border-[#d6e7dc] flex flex-wrap items-center justify-between gap-3 text-xs">
+<span class="font-bold text-on-surface text-sm">Sentence Breakdown (14 total):</span>
+<div class="flex items-center gap-4">
+<span class="flex items-center gap-1.5 font-medium text-[#b3261e]">
+<span class="w-3 h-3 rounded-full bg-[#fce8eb] border border-[#ba1a1a]"></span> 9 AI Sentences
+              </span>
+<span class="flex items-center gap-1.5 font-medium text-[#7d5d0e]">
+<span class="w-3 h-3 rounded-full bg-[#fdf4dc] border border-[#e9c46a]"></span> 2 Mixed
+              </span>
+<span class="flex items-center gap-1.5 font-medium text-[#165b53]">
+<span class="w-3 h-3 rounded-full bg-[#d8f0ed] border border-[#2a9d8f]"></span> 3 Human
+              </span>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 2: Clean, Readable Sentence-by-Sentence Review -->
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm border border-[#d6e7dc] p-6 flex flex-col gap-4">
+<!-- Header & Simple Color Legend -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e6f2eb] pb-4">
+<div>
+<h3 class="text-lg font-bold text-on-surface">Sentence-by-Sentence Review</h3>
+<p class="text-xs sm:text-sm text-on-surface-variant mt-0.5">Click or hover over any sentence to see why it was marked.</p>
+</div>
+<!-- Teacher/Student friendly 3-color legend -->
+<div class="flex items-center gap-3 text-xs font-semibold bg-surface-container-low px-3 py-2 rounded-xl">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#e76f51]"></span>
+<span>Likely AI</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#e9c46a]"></span>
+<span>Mixed / Uncertain</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#2a9d8f]"></span>
+<span>Natural Human Writing</span>
+</div>
+</div>
+</div>
+<!-- Rendered Interactive Passage -->
+<div class="p-5 sm:p-6 rounded-xl bg-surface-container-low leading-relaxed text-sm sm:text-base text-on-surface select-text space-y-2">
+<!-- Sentence 1: Human (14%) -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#d8f0ed] hover:bg-[#c2e7e1] text-[#114b43] transition-colors" title="Sentence 1: 14% AI-like (Natural Human Writing)">
+            When we initially ventured into testing neural linguistics back in 2019, our modest lab had barely four graphics cards and a lot of coffee.
+          </span>
+<!-- Sentence 2: Mixed (48%) -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#fdf4dc] hover:bg-[#fae7b5] text-[#5e4708] transition-colors" title="Sentence 2: 48% AI-like (Mixed)">
+            Yet over the subsequent years, iterative parameter escalation completely redefined how statistical models predict lexical vectors.
+          </span>
+<!-- Sentence 3: Prominent Popover Example (Active state) -->
+<span class="relative inline cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] ring-2 ring-[#e76f51] text-[#781812] font-medium" id="sent-3">
+            The advent of large multimodal models represents a pivotal milestone in contemporary computational science.
+            
+            <!-- Accessible Teacher/Student Tooltip -->
+<span class="absolute left-1/2 -top-2 transform -translate-x-1/2 -translate-y-full z-30 w-72 sm:w-84 p-3.5 rounded-xl bg-surface-container-lowest shadow-lg border border-[#e8d5cf] text-on-surface text-left flex flex-col gap-1.5">
+<span class="flex items-center justify-between text-xs">
+<span class="font-bold flex items-center gap-1 text-[#ba1a1a]">
+<span class="w-2 h-2 rounded-full bg-[#ba1a1a]"></span>
+                  Sentence #3
+                </span>
+<span class="px-2 py-0.5 rounded-full bg-[#feebe8] text-[#ba1a1a] font-bold">
+                  92% AI-like
+                </span>
+</span>
+<span class="text-xs text-on-surface-variant leading-normal">
+<strong>Why it was flagged:</strong> This sentence uses phrasing and textbook structural transitions frequently produced by generative AI tools.
+              </span>
+<span class="absolute left-1/2 bottom-0 transform -translate-x-1/2 translate-y-full w-0 h-0 border-x-6 border-x-transparent border-t-6 border-t-surface-container-lowest"></span>
+</span>
+</span>
+<!-- Sentence 4: AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 4: 91% AI-like">
+            By systematically orchestrating vast token sequence spaces, these algorithms autonomously synthesize contextual representations with unprecedented grammatical regularity.
+          </span>
+<!-- Sentence 5: AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 5: 89% AI-like">
+            Furthermore, the convergence of deep structural attention layers and multi-head cross-entropy minimization allows for the continuous generation of essays, technical abstracts, and discursive treatises.
+          </span>
+<!-- Sentence 6: Mixed/AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 6: 73% AI-like">
+            Such mechanisms seamlessly replicate syntactical cadences and maintain coherent semantic trajectories across extensive paragraphs, often eluding basic heuristic filters.
+          </span>
+<!-- Sentence 7: Human -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#d8f0ed] hover:bg-[#c2e7e1] text-[#114b43] transition-colors" title="Sentence 7: 18% AI-like (Natural Human Writing)">
+            Frankly, my team broke down laughing when the system first tried to summarize a quirky dialect recipe for sourdough bread.
+          </span>
+<!-- Sentence 8: AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 8: 96% AI-like">
+            In contrast, standardized benchmark evaluations demonstrate an undeniable propensity toward uniform paragraph distributions devoid of idiosyncratic personal anecdotes.
+          </span>
+<!-- Sentence 9: Mixed -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#fdf4dc] hover:bg-[#fae7b5] text-[#5e4708] transition-colors" title="Sentence 9: 52% AI-like (Mixed)">
+            Therefore, identifying synthetic compositions necessitates an interconnected suite of probabilistic metric thresholds.
+          </span>
+<!-- Sentence 10: AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 10: 89% AI-like">
+            It is imperative to acknowledge that automated classifiers must remain transparent and auditable to protect honest authors from unwarranted false attributions.
+          </span>
+<!-- Sentence 11: AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 11: 83% AI-like">
+            The ultimate verification model thus serves not as an adversarial judge, but rather as an epistemic companion for academic integrity.
+          </span>
+<!-- Sentence 12: Human -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#d8f0ed] hover:bg-[#c2e7e1] text-[#114b43] transition-colors" title="Sentence 12: 9% AI-like (Natural Human Writing)">
+            I'll personally wager twenty dollars that future updates will still stumble over genuine human sarcasm and messy lab notes.
+          </span>
+<!-- Sentence 13: Mixed/AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 13: 68% AI-like">
+            Nevertheless, rigorous methodological frameworks remain indispensable for educators grading high-stakes doctoral dissertations.
+          </span>
+<!-- Sentence 14: AI -->
+<span class="cursor-pointer px-1.5 py-0.5 rounded bg-[#feebe8] hover:bg-[#fad8d4] text-[#781812] transition-colors" title="Sentence 14: 92% AI-like">
+            In conclusion, the symbiotic convergence of predictive entropy and structural linguistic modeling establishes a balanced paradigm for contemporary discourse validation.
+          </span>
+</div>
+<!-- Footer Help Note for Teachers -->
+<div class="flex items-center justify-between text-xs text-on-surface-variant pt-1">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">info</span>
+            Remember: AI detectors are guides for discussion, not definitive proof of academic misconduct.
+          </span>
+<button class="text-primary hover:text-on-surface font-semibold flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">content_copy</span> Copy Feedback
+          </button>
+</div>
+</div>
+<!-- SECTION 3: Simple "Recent Checks" History (Uncluttered) -->
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm border border-[#d6e7dc] p-6 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">history</span>
+<h3 class="text-base font-bold text-on-surface">Recent Checks</h3>
+<span class="text-xs bg-surface-container text-secondary px-2 py-0.5 rounded-full font-semibold">Saved in browser</span>
+</div>
+<button class="text-xs text-secondary hover:text-on-surface font-medium transition-colors">Clear History</button>
+</div>
+<!-- Clean list of recent student assignments -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<!-- Item 1 (Current) -->
+<div class="p-3.5 rounded-xl bg-surface-container-low border border-[#cbe4d6] flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-[#feebe8] text-[#c0392b] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-on-surface truncate">Biology_Essay_Draft.pdf</span>
+<span class="text-xs text-on-surface-variant">2 mins ago • 184 words</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-xs font-bold text-[#b3261e] bg-[#feebe8] px-2 py-0.5 rounded-md">87% AI</span>
+<button class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-[#cbe4d6] text-on-surface">Viewing</button>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="p-3.5 rounded-xl bg-white border border-[#d6e7dc] hover:border-[#b0cfbf] flex items-center justify-between gap-3 transition-colors">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-[#d8f0ed] text-[#2a9d8f] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">description</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-on-surface truncate">History_Lab_Report.docx</span>
+<span class="text-xs text-on-surface-variant">15 mins ago • 520 words</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-xs font-bold text-[#1b6b60] bg-[#d8f0ed] px-2 py-0.5 rounded-md">14% Human</span>
+<button class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary transition-colors">View</button>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="p-3.5 rounded-xl bg-white border border-[#d6e7dc] hover:border-[#b0cfbf] flex items-center justify-between gap-3 transition-colors">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-[#fdf4dc] text-[#b36b00] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">notes</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-on-surface truncate">English_Short_Story.txt</span>
+<span class="text-xs text-on-surface-variant">1 hour ago • 340 words</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-xs font-bold text-[#7d5d0e] bg-[#fdf4dc] px-2 py-0.5 rounded-md">48% Mixed</span>
+<button class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary transition-colors">View</button>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="p-3.5 rounded-xl bg-white border border-[#d6e7dc] hover:border-[#b0cfbf] flex items-center justify-between gap-3 transition-colors">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-[#d8f0ed] text-[#2a9d8f] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">article</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-semibold text-on-surface truncate">Reflective_Journal_Entry.docx</span>
+<span class="text-xs text-on-surface-variant">Yesterday • 410 words</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-xs font-bold text-[#1b6b60] bg-[#d8f0ed] px-2 py-0.5 rounded-md">11% Human</span>
+<button class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary transition-colors">View</button>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 4: Teacher & Student Classroom Tip Banner -->
+<div class="p-5 rounded-2xl bg-surface-container border border-[#cfe2d7] flex flex-col sm:flex-row items-center justify-between gap-4" id="how-it-works">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-secondary-container text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">psychology_alt</span>
+</div>
+<div>
+<h4 class="font-bold text-on-surface text-sm sm:text-base">A Mindful Guide for Teachers &amp; Students</h4>
+<p class="text-xs sm:text-sm text-on-surface-variant mt-0.5">
+              Writing detectors evaluate statistical rhythm, not intent. Use these insights as a starting point for curious conversations and writing revisions.
+            </p>
+</div>
+</div>
+<button class="px-4 py-2 rounded-xl bg-white hover:bg-surface-container-low text-on-surface text-xs font-bold shadow-xs whitespace-nowrap transition-colors border border-[#c2dad0]">
+          Tips for Discussions
+        </button>
+</div>
+</div>
+</main>
+<!-- CLEAN & GENTLE FOOTER -->
+<footer class="w-full border-t border-[#d6e7dc] bg-surface-container-low py-4 mt-8">
+<div class="max-w-[1140px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>AI Text Detector — Clean, private, and designed for education</span>
+</div>
+<div class="flex items-center gap-4">
+<a class="hover:text-on-surface transition-colors" href="#">Privacy Note</a>
+<a class="hover:text-on-surface transition-colors" href="#">Teacher Guide</a>
+<span>© 2025 AI Text Detector</span>
+</div>
+</div>
+</footer>
+<!-- SCRIPT FOR SIMPLE INTERACTIONS -->
+<script>
+    (function() {
+      const textarea = document.getElementById('mainInputText');
+      const charCountLabel = document.getElementById('charCountLabel');
+      const wordCountLabel = document.getElementById('wordCountLabel');
+      const tabPaste = document.getElementById('tabPaste');
+      const tabUpload = document.getElementById('tabUpload');
+      const dropzone = document.getElementById('dropzoneContainer');
+      const textareaWrapper = document.getElementById('textareaWrapper');
+      const btnClear = document.getElementById('btnClear');
+      const btnTrySample = document.getElementById('btnTrySample');
+      const btnAnalyze = document.getElementById('btnAnalyze');
+
+      window.updateCounters = function() {
+        if (!textarea) return;
+        const text = textarea.value;
+        const chars = text.length;
+        const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+        
+        charCountLabel.textContent = chars.toLocaleString() + ' / 20,000 characters';
+        wordCountLabel.textContent = words.toLocaleString() + ' words';
+      };
+
+      if (textarea) {
+        textarea.addEventListener('input', window.updateCounters);
+      }
+
+      // Tab switcher
+      if (tabPaste && tabUpload && dropzone && textareaWrapper) {
+        tabPaste.addEventListener('click', () => {
+          tabPaste.className = 'px-3.5 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface shadow-xs transition-all';
+          tabUpload.className = 'px-3.5 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface transition-all';
+          dropzone.classList.add('hidden');
+          dropzone.classList.remove('flex');
+          textareaWrapper.classList.remove('hidden');
+        });
+
+        tabUpload.addEventListener('click', () => {
+          tabUpload.className = 'px-3.5 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface shadow-xs transition-all';
+          tabPaste.className = 'px-3.5 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface transition-all';
+          textareaWrapper.classList.add('hidden');
+          dropzone.classList.remove('hidden');
+          dropzone.classList.add('flex');
+        });
+      }
+
+      // Clear button
+      if (btnClear && textarea) {
+        btnClear.addEventListener('click', () => {
+          textarea.value = '';
+          window.updateCounters();
+          textarea.focus();
+        });
+      }
+
+      // Try sample
+      if (btnTrySample && textarea) {
+        btnTrySample.addEventListener('click', () => {
+          textarea.value = "During our high school environmental science trip to the marshlands, our group got our boots stuck in knee-deep mud within the first ten minutes. We spent most of the afternoon laughing and sketching cattails instead of following the textbook rubric. However, subsequent water quality analyses showed an unexpected increase in dissolved nitrogen, prompting us to research nearby agricultural runoff patterns.";
+          window.updateCounters();
+        });
+      }
+
+      // Check button feedback
+      if (btnAnalyze) {
+        btnAnalyze.addEventListener('click', () => {
+          btnAnalyze.classList.add('scale-95');
+          setTimeout(() => btnAnalyze.classList.remove('scale-95'), 150);
+        });
+      }
+    })();
+  </script>
+</body></html>
