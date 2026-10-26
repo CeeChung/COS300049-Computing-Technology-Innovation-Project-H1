@@ -136,6 +136,75 @@ convert them first. A file with an odd but harmless name, such as one ending in 
 rather than renamed. Holding the upload in memory caps it at 2 MB per request, and checking the
 bytes adds a few milliseconds before scoring starts.
 
+## Advanced security (2.8): detection evasion
+
+**The attack.** An attacker swaps letters for look-alikes from other alphabets (a Cyrillic "а" for a
+Latin "a") or hides invisible bidi characters between letters. A reader sees the same text, but the
+model's style features change, so AI-written text is judged human. Our users are the people with
+the strongest reason to do this: someone submitting AI text as their own.
+
+**How we measured it** (`security/evasion/`, method and commands in its README). 500 AI texts from
+the Assignment 2 test split that the live app flags as AI, and 500 human test texts, fixed in
+`data/selected.csv`. Every attack at 5, 10, 20 and 40% of characters, each with 5 random seeds, sent
+through `POST /api/v1/detect` like any client: 100,000 requests per run. Evasion rate = the share
+of caught AI texts judged human once attacked; 95% intervals come from resampling texts 2,000 times.
+Before and after use the same texts, seeds and scripts.
+
+| Attack (peak strength) | Before | After |
+|---|---|---|
+| Cyrillic look-alikes (20%) | **62.8%** (59.3 to 66.2) | **0.0%** (0.0 to 0.0) |
+| Greek look-alikes (10%) | **51.3%** (47.7 to 55.1) | **0.0%** |
+| Armenian & Cherokee look-alikes (10%) | **47.4%** (43.8 to 51.2) | **0.0%** |
+| Bidi control characters (40%) | **90.4%** (88.4 to 92.4) | **0.0%** |
+| All mixed (40%) | **66.9%** (63.7 to 70.2) | **0.0%** |
+| Zero-width, unusual spaces, fullwidth | 0.0%, undone by the existing NFKC cleaning | 0.0% |
+| Paraphrase (word swaps) | 0.4% (0.0 to 1.0) | 0.4% |
+
+Every strength and seed is in `security/evasion/results/comparison.csv` and
+`evasion_before_after.png`. The zero-width, unusual-space and fullwidth attacks were already undone
+by the existing cleaning before this defence, so their zero counts as existing hygiene, not as
+this defence.
+
+**The defence** (`app/ml/clean.py`, inside `normalise_text()`, which every request passes through):
+remove every character that draws nothing (format and other default-ignorable characters, which
+includes zero-width and bidi controls); turn every Unicode space into a normal space; map
+look-alike letters back to Latin with a table generated from the Unicode confusables data
+(`app/ml/confusables.py`, 275 letters from 24 scripts, built by `security/evasion/build_confusables.py`),
+but only where they disguise English: inside a word that also has Latin letters, or a whole
+look-alike word in text that is otherwise Latin. Genuine Russian or Greek words use letters with no
+Latin twin, so they are left alone. When 3 or more characters were undone, the response's existing
+`warnings` list says so; the API shape does not change. Tests: `tests/test_evasion_defence.py`.
+
+**An obvious variation broke our first version.** The first table covered only Cyrillic and
+Greek, the alphabets our attack tool used. We then attacked it with Armenian and Cherokee
+look-alikes it had never seen: evasion stayed at 31 to 47%, exactly as without the defence
+(`results/after_v1_summary.csv`). We widened the table to every script in the Unicode data and
+measured again: 0.0%.
+
+**What it costs** (`results/costs.json`):
+
+| Cost | Measured |
+|---|---|
+| Genuine text changed | 40 of 17,592 test texts (0.23%), mostly a dropped emoji style marker; **0 verdicts changed** (target was 99.9% unchanged) |
+| Warnings on genuine text | 0 of 17,592 test texts |
+| Time | plain English skips the new steps: 0.058 ms vs 0.069 ms per text; a heavily attacked text takes 0.83 ms vs 0.24 ms; API median 62 ms vs 64 ms |
+| Human texts flagged AI | 3.4% unchanged; under attack the worst case falls from 8.6% to 3.4% |
+| Multilingual false warnings | to be measured on the team's genuine non-English texts in `security/evasion/data/multilingual_human.csv` |
+
+A rare genuine word made only of look-alike letters inside English text (a short Russian word
+such as "сор") would be rewritten into Latin letters. We accepted that, because the 17,592-text
+check found no case of it changing a verdict.
+
+**What it does not stop.**
+
+- **Paraphrasing.** Rewording keeps every character normal, so no character cleaning can catch it.
+  Our simple word swaps did not fool the model, but a language-model paraphraser would be a far
+  stronger attack.
+- **Look-alikes outside the Unicode list,** such as accented letters, combining marks, or text sent
+  as an image.
+- **An attacker who uses the warning as feedback.** The warning tells them their trick was seen, so
+  they can try another.
+
 ## Recording "before"
 
 Both defences are shown failing without them and holding with them. The undefended version is

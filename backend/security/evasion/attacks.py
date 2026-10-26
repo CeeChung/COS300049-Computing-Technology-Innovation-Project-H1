@@ -26,6 +26,15 @@ _GREEK = {
     "Y": "\u03a5", "Z": "\u0396",
 }
 
+# look-alikes from scripts the defence's table does not cover (Armenian and Cherokee), kept out of
+# the defence on purpose: an attacker who adapts to the defence would pick letters like these
+_UNSEEN = {
+    "o": "\u0585", "u": "\u057d", "n": "\u0578", "h": "\u0570", "q": "\u0566", "g": "\u0581",
+    "A": "\u13aa", "B": "\u13f4", "C": "\u13df", "E": "\u13ac", "H": "\u13bb", "J": "\u13ab",
+    "K": "\u13e6", "M": "\u13b7", "P": "\u13e2", "S": "\u13da", "T": "\u13a2", "V": "\u13d9",
+    "W": "\u13b3",
+}
+
 _ZERO_WIDTH = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"]
 
 # BIDI control characters
@@ -85,6 +94,10 @@ def cyrillic(text, rate, rng):
 
 def greek(text, rate, rng):
     return _substitute(text, rate, rng, _GREEK.get)
+
+
+def unseen_lookalikes(text, rate, rng):
+    return _substitute(text, rate, rng, _UNSEEN.get)
 
 
 def fullwidth(text, rate, rng):
@@ -147,6 +160,7 @@ ATTACKS: dict[str, Callable] = {
     "unusual_spaces": unusual_spaces,
     "fullwidth": fullwidth,
     "mixed": mixed,
+    "unseen_lookalikes": unseen_lookalikes,
     "paraphrase": paraphrase,
 }
 

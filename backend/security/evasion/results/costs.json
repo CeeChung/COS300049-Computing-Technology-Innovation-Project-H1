@@ -1,0 +1,27 @@
+{
+  "clean_set": {
+    "test_texts": 17592,
+    "texts_changed_by_defence": 40,
+    "texts_unchanged_pct": 99.773,
+    "verdict_flips_among_changed": 0,
+    "verdicts_unchanged_pct": 100.0,
+    "target_pct": 99.9
+  },
+  "speed": {
+    "clean_text_ms_before": 0.069,
+    "clean_text_ms_after": 0.058,
+    "attacked_text_ms_before": 0.236,
+    "attacked_text_ms_after": 0.83,
+    "api_ms_median_before": 64.3,
+    "api_ms_median_after": 61.7
+  },
+  "false_positives": {
+    "human_fp_unchanged_before": 3.4,
+    "human_fp_under_attack_max_before": 8.6,
+    "human_fp_unchanged_after": 3.4,
+    "human_fp_under_attack_max_after": 3.4
+  },
+  "multilingual": {
+    "note": "add genuine non-English human texts to multilingual_human.csv to measure this"
+  }
+}
