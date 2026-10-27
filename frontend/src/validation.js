@@ -1,3 +1,5 @@
+// Front-end input checks, for usability only. The back end enforces the same limits for security.
+
 export const MAX_CHARS = 20_000;
 export const MIN_WORDS = 25;
 
@@ -29,8 +31,9 @@ export function validateText(text) {
   return { error: null, warning: null, words };
 }
 
-export const ALLOWED_EXTENSIONS = [".txt", ".md", ".html", ".docx", ".pdf", ".png", ".jpg"];
-export const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
+// Same list as ALLOWED_EXT on the back end (services/uploads.py)
+export const ALLOWED_EXTENSIONS = [".txt", ".md", ".html", ".htm", ".docx", ".pdf", ".png", ".jpg", ".jpeg"];
+export const MAX_FILE_BYTES = 2_000_000; // 2 MB, the same number of bytes as MAX_UPLOAD_BYTES on the back end
 
 export function getExtension(filename) {
   const dot = filename.lastIndexOf(".");
@@ -45,7 +48,7 @@ export function validateFile(file) {
   }
   if (file.size === 0) return "This file is empty.";
   if (file.size > MAX_FILE_BYTES) {
-    return `File must be 2 MB or smaller. This one is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`;
+    return `File must be 2 MB or smaller. This one is ${(file.size / 1_000_000).toFixed(1)} MB.`;
   }
   return null;
 }

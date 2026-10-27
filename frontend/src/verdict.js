@@ -1,4 +1,4 @@
-
+// Verdict codes from the API ("ai", "human", "uncertain") turned into the words users see
 export const VERDICT_LABELS = {
   ai: "Likely AI-generated",
   human: "Likely human-written",

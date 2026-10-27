@@ -1,9 +1,14 @@
 import { createTheme } from "@mui/material/styles";
 
+// One theme for the whole app: colours, type scale and component defaults.
+
+// Data colours: blue = human, orange = AI. Used for charts and highlights only, never for chrome.
+
 export const colors = {
-  human: "#2fb33a",
+  human: "#2a78d6",       // blue/orange pair passes the colour-blind check; green/orange did not
   ai: "#eb6834",
-  humanText: "#39bd44",
+  uncertain: "#7b8794",    // neutral grey: neither side
+  humanText: "#1d5aa6",   // darker blue for text, 6:1 on humanTint
   aiText: "#b8420f",
   humanTint: "#e8f1fc",
   aiTint: "#fdeee8",
@@ -40,7 +45,7 @@ const theme = createTheme({
   typography: {
     fontFamily:
       '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    h1: { fontSize: "2rem", fontWeight: 700, lineHeight: 1.25, letterSpacing: "-0.01em" },
+    h1: { fontSize: "1.75rem", fontWeight: 700, lineHeight: 1.25, letterSpacing: "-0.01em" },
     h2: { fontSize: "1.5rem", fontWeight: 700, lineHeight: 1.3, letterSpacing: "-0.01em" },
     h3: { fontSize: "1.25rem", fontWeight: 600, lineHeight: 1.35 },
     body1: { fontSize: "1rem", lineHeight: 1.6 },
@@ -76,7 +81,6 @@ const theme = createTheme({
           height: "100%",
           borderRadius: 8,
           backgroundColor: paper,
-          boxShadow: "0 1px 2px rgba(31, 41, 51, 0.18)",
           zIndex: 0,
         },
       },

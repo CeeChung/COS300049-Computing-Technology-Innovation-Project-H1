@@ -53,7 +53,7 @@ Each character attack is run at 5, 10, 20 and 40% of characters.
 | `attacks.py` | the attacks: Cyrillic and Greek look-alikes, zero-width, bidi controls, unusual spaces, fullwidth, mixed, paraphrase, and Armenian & Cherokee look-alikes (`unseen_lookalikes`, kept out of the first defence to test an attacker who adapts) |
 | `detect_client.py` | sends one text to `POST /api/v1/detect`, retrying politely when the server is busy |
 | `select_texts.py` | picks the fixed set: 500 AI test texts the app catches, 500 human test texts |
-| `Data processing/select_samples.py` | Rohan's offline alternative: the same kind of selection using `Modelling/predict.py`, no server needed (`--scorer none` picks by dataset label only); it writes `data/selected.csv` at the repo root, so pass `--selected ../data/selected.csv` to `run_attacks.py` (from `backend`) |
+| `Data processing/select_samples.py` | Rohan's offline alternative: the same kind of selection using `Modelling/predict.py`, no server needed (`--scorer none` picks by dataset label only); it writes `model-training/data/selected.csv`, so pass `--selected ../model-training/data/selected.csv` to `run_attacks.py` (from `backend`) |
 | `data/selected.csv` | that fixed set, committed so everyone measures the same texts |
 | `run_attacks.py` | scores every text unchanged and attacked: AI texts at 4 strengths × 5 seeds, human texts once |
 | `evaluate.py` | evasion rate per attack and strength, 95% bootstrap intervals, spread across seeds, share of characters actually changed, per-seed table, human false positives; `--count-uncertain` also counts "uncertain" as evasion |

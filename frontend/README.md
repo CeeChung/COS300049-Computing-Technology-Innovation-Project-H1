@@ -1,16 +1,56 @@
-# React + Vite
+# AI-Generated Text Detector — Front End
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite, Material UI for components, Recharts for the two charts. Setup for the whole app
+is in the [README at the repository root](../README.md).
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm ci            # install the exact versions in package-lock.json
+npm run dev       # http://localhost:5173 (the back end only accepts this origin)
+npm test          # Vitest suite
+npm run lint      # oxlint
+npm run build     # production build in dist/
+```
 
-## React Compiler
+Copy `env.example` to `.env`. Set `VITE_USE_MOCK=true` to run without the back end; the mock
+(`src/mocks/mockApi.js`) follows `backend/API.md`. Type `!error:SERVER_BUSY` (or any error code)
+into the text box to see an error state.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Layout
 
-## Expanding the Oxlint configuration
+```
+src/
+  main.jsx               entry: theme, error boundary, router
+  App.jsx                header, routes, footer
+  theme.js               one theme: colours, type scale, component defaults
+  api.js                 every call to the back end: timeout, error mapping, mock switch
+  errors.js              API error codes turned into plain-language messages
+  validation.js          front-end input checks (the back end repeats them for security)
+  verdict.js             verdict labels and the screen-reader sentence
+  pages/
+    Detector.jsx         input, result, charts and session history
+    About.jsx            how it works, accuracy, features, limits (from GET /api/v1/model)
+    NotFound.jsx         page for addresses that do not exist
+  components/
+    InputPanel.jsx       paste or upload, with validation beside each field
+    ResultCard.jsx       verdict, score and 95% range
+    SentenceText.jsx     the text with each sentence shaded by score
+    ErrorBoundary.jsx    fallback page if anything fails while drawing
+  charts/
+    SentenceChart.jsx    "Which parts look generated?" score per sentence; select a bar to find it
+    SessionChart.jsx     "How does this compare with your other checks?" filter and reopen checks
+  mocks/mockApi.js       fake back end for development and tests
+  __tests__/             Vitest tests (ui.test.jsx renders components in jsdom)
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Design decisions
+
+- **Result beside the input** on screens 900px and wider, so the verdict shows without scrolling;
+  stacked on a phone.
+- **Blue for human, orange for AI.** The pair passes a colour-blind check that green and orange
+  failed; every colour also comes with a word, an icon, a shape or an underline.
+- **User text is only ever rendered as text.** The highlights are `<span>`s built from the API's
+  sentence offsets, never `dangerouslySetInnerHTML`.
+- **Session history lives in React state in App.jsx**, so it survives moving to About and back.
+  Nothing is stored in the browser or sent anywhere.
