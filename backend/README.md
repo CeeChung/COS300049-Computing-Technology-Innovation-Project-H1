@@ -68,16 +68,10 @@ tests/             pytest suite
 
 ## Threat model
 
-**Who** — someone who wants AI text judged human-written, and anyone who wants the service down.
-**What they want** — a "human" verdict on AI text, or the detector slow or unavailable.
-**What they can do** — skip the React form and send requests straight to the API with curl, as
-large and as often as they like; they choose every byte of the text or file.
-
-The back end parses PDFs, Word files and images and runs OCR, so one crafted file can cost far
-more than it costs to send: **denial of service** applies. We accept seven file types from
-anyone: **unsafe file upload** applies. SQL injection and broken access control do not (no
-database, no accounts); SSRF does not (the back end never fetches a URL); command injection does
-not (no route builds a shell command; Tesseract is called with a fixed argument list).
+The full threat model, including which section 2.7 risks apply and why the others do not, is in
+the [README at the repository root](../README.md#threat-model). In short: the attacker wants AI
+text judged human-written, or the service down, and can send anything straight to the API with
+curl. That is why the two defences below are denial of service and unsafe file upload.
 
 ## The two defences
 

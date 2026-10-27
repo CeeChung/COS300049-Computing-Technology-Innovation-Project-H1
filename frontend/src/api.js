@@ -1,3 +1,5 @@
+// API client: every call to the back end goes through request(), which adds a timeout
+// and turns any failure into an ApiError with a code the UI can explain.
 import { ApiError } from "./errors";
 import * as mock from "./mocks/mockApi";
 

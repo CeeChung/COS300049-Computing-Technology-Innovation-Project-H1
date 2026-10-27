@@ -31,7 +31,7 @@ from attacks import apply_attack  # noqa: E402
 
 RESULTS = HERE / "results"
 MULTILINGUAL = HERE / "data" / "multilingual_human.csv"
-DEFAULT_DATA = HERE.parents[2] / "data" / "unified_clean.csv"
+DEFAULT_DATA = HERE.parents[2] / "model-training" / "data" / "unified_clean.csv"
 
 # the cleaning as it was before the defence, kept here word for word so the two can be compared
 _OLD_HIDDEN = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u202a\u202b\u202c\u202d\u202e"), None)

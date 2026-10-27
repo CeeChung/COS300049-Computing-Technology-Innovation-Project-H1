@@ -1,7 +1,7 @@
 import { Link as RouterLink } from "react-router-dom";
 import { Button, Stack, Typography } from "@mui/material";
 
-// Placeholder for F6
+// Shown for any address that does not exist (the "*" route in App.jsx)
 export default function NotFound() {
   return (
     <Stack spacing={2} alignItems="flex-start">

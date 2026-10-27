@@ -18,7 +18,7 @@ from detect_client import BASE_URL, detect
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-DEFAULT_DATA = REPO / "data" / "unified_clean.csv"
+DEFAULT_DATA = REPO / "model-training" / "data" / "unified_clean.csv"
 OUT = HERE / "data" / "selected.csv"
 
 
@@ -63,7 +63,7 @@ def main():
     args = ap.parse_args()
 
     if not Path(args.data).exists():
-        sys.exit(f"{args.data} not found; it is the Assignment 2 cleaned dataset (data/unified_clean.csv)")
+        sys.exit(f"{args.data} not found; it is the Assignment 2 cleaned dataset (model-training/data/unified_clean.csv)")
 
     df = load_test_split(args.data, args.min_words, args.max_chars)
     # shuffle with a fixed seed so anyone rerunning gets the same order

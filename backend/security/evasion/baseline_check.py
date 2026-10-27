@@ -2,7 +2,7 @@
 # no server needed, it calls clean.normalise_text directly, the same function every request goes through
 # usage, from the backend folder:
 #   python security/evasion/baseline_check.py
-#   python security/evasion/baseline_check.py --selected ../data/selected.csv
+#   python security/evasion/baseline_check.py --selected security/evasion/data/selected.csv
 # an attack that is "undone" never reaches the model, so its evasion rate in the before run is
 # existing hygiene (NFKC + zero-width removal), not the defence being measured, and must be reported that way
 
