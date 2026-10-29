@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 async function loadApi(env = {}) {
   vi.resetModules();
   vi.unstubAllEnvs();
-  // Always set these two ourselves, so the tests never depend on the developer's own .env file
+  // Always set these two ourselves, so the tests never depend on our own .env file
   const defaults = { VITE_USE_MOCK: "false", VITE_API_URL: "http://localhost:8000/api/v1" };
   for (const [k, v] of Object.entries({ ...defaults, ...env })) vi.stubEnv(k, v);
   return import("../api");
@@ -132,13 +132,48 @@ describe("mock API (VITE_USE_MOCK=true)", () => {
   it("checks file type and size, and reads .txt files for real", async () => {
     const { detectFile } = await loadMock();
     await expect(detectFile(new File(["x"], "evil.exe"))).rejects.toMatchObject({ code: "UNSUPPORTED_FILE_TYPE", status: 415 });
-    await expect(detectFile(new File([new Uint8Array(2 * 1024 * 1024 + 1)], "big.txt"))).rejects.toMatchObject({ code: "FILE_TOO_LARGE", status: 413 });
+    await expect(detectFile(new File([new Uint8Array(2_000_001)], "big.txt"))).rejects.toMatchObject({ code: "FILE_TOO_LARGE", status: 413 });
     await expect(detectFile(new File([], "empty.txt"))).rejects.toMatchObject({ code: "EMPTY_FILE", status: 422 });
     const r = await detectFile(new File(["Honestly my mum just laughed at me."], "note.txt"));
     expect(r.input.source).toBe("file");
     expect(r.scored_text).toBe("Honestly my mum just laughed at me.");
     const pdf = await detectFile(new File(["%PDF"], "doc.pdf"));
     expect(pdf.input.steps).toContain("PDF to text");
+  });
+
+  it("getModelInfo has the same shape as the real GET /model", async () => {
+    const { getModelInfo } = await loadMock();
+    const m = await getModelInfo();
+    expect(Object.keys(m).sort()).toEqual(["accepted_file_types", "features", "limits", "name", "test_metrics", "threshold", "version"]);
+    expect(m.threshold).toBe(0.5);
+    expect(Object.keys(m.limits).sort()).toEqual(["image_max_pixels", "max_text_chars", "max_upload_bytes", "ocr_max_pages", "pdf_max_pages"]);
+    expect(m.features.length).toBe(20);
+    expect(Object.keys(m.features[0]).sort()).toEqual(["ai_mean", "human_mean", "label", "name"]);
+    expect(m.accepted_file_types).toEqual([".docx", ".htm", ".html", ".jpeg", ".jpg", ".md", ".pdf", ".png", ".txt"]);
+  });
+
+  it("verdict follows the real rule: whole 95% range on one side of 0.5, otherwise uncertain", async () => {
+    const { detectText } = await loadMock();
+    const texts = [
+      "Moreover, it is crucial to foster a comprehensive understanding. Furthermore, sustained effort will significantly enhance outcomes. Overall, it is essential to cultivate these habits. ".repeat(6),
+      "I missed the bus again this morning so I walked to work in the rain and got soaked. My shoes are still wet and I am on my third coffee. Tomorrow I am leaving ten minutes earlier. ".repeat(6),
+      "Short note here.",
+      "Moreover this is crucial. I walked home.",
+    ];
+    const seen = new Set();
+    for (const t of texts) {
+      const r = await detectText(t);
+      seen.add(r.verdict);
+      expect(r.verdict).toBe(r.ci_low >= 0.5 ? "ai" : r.ci_high < 0.5 ? "human" : "uncertain");
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(2); // the samples really exercise more than one outcome
+  });
+
+  it("accepts .jpeg and .htm like the real server, and refuses 2,000,001 bytes", async () => {
+    const { detectFile } = await loadMock();
+    expect((await detectFile(new File(["x"], "photo.jpeg"))).input.source).toBeTruthy();
+    expect((await detectFile(new File(["<p>hi</p>"], "page.htm"))).input.source).toBeTruthy();
+    await expect(detectFile(new File([new Uint8Array(2_000_001)], "big.pdf"))).rejects.toMatchObject({ code: "FILE_TOO_LARGE" });
   });
 
   it("serves model info and health", async () => {

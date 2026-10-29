@@ -1,314 +1,219 @@
 import { useEffect, useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
 import {
-  Alert, Box, Button, Card, Skeleton, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography,
+  Alert, Box, Button, Card, CardContent, LinearProgress, Stack, Table, TableBody,
+  TableCell, TableContainer, TableHead, TableRow, Typography,
 } from "@mui/material";
 import { getModelInfo } from "../api";
 import { getErrorMessage } from "../errors";
+import { MIN_WORDS } from "../validation";
 
-// Numbers on this page come from GET /api/v1/model, so they stay in step with the model the API serves
+const METRIC_LABELS = {
+  accuracy: "Accuracy",
+  precision: "Precision",
+  recall: "Recall",
+  f1: "F1 score",
+  roc_auc: "ROC AUC",
+};
 
-const pct = (x) => `${(x * 100).toFixed(1)}%`;
-const per100 = (x) => Math.round(x * 100);
-
-// The features run from Yule's K (about 150) to semicolon ratio (about 0.0001), so pick decimals by size
-function formatValue(x) {
-  const a = Math.abs(x);
-  if (a >= 10) return x.toFixed(1);
-  if (a >= 1) return x.toFixed(2);
-  if (a === 0) return "0";
-  return String(Number(x.toPrecision(2)));
+function formatMetric(key, value) {
+  if (typeof value !== "number") return String(value);
+  if (key === "roc_auc") return value.toFixed(3);
+  return value >= 0 && value <= 1 ? `${(value * 100).toFixed(1)}%` : String(value);
 }
 
-// One section of the page: heading and short description on the left, content on the right
-function Section({ id, title, description, children }) {
+function formatFeature(value) {
+  return typeof value === "number" ? value.toLocaleString("en-US", { maximumSignificantDigits: 3 }) : "n/a";
+}
+
+function Section({ id, title, children }) {
   return (
-    <Box
-      component="section"
-      aria-labelledby={id}
-      sx={{
-        display: "grid",
-        gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 2fr)" },
-        gap: { xs: 2, md: 4 },
-        py: 4,
-        borderTop: 1,
-        borderColor: "divider",
-      }}
-    >
-      <Box>
-        <Typography id={id} variant="h2" sx={{ fontSize: "1.25rem" }}>
-          {title}
-        </Typography>
-        {description && (
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
-            {description}
+    <Card component="section" aria-labelledby={id}>
+      <CardContent>
+        <Stack spacing={2}>
+          <Typography id={id} variant="h2">
+            {title}
           </Typography>
-        )}
-      </Box>
-      <Box>{children}</Box>
-    </Box>
-  );
-}
-
-function Metrics({ metrics }) {
-  const items = [
-    { label: "Accuracy", value: pct(metrics.accuracy), note: `Right on ${per100(metrics.accuracy)} of every 100 test texts.` },
-    {
-      label: "Precision",
-      value: pct(metrics.precision),
-      note: `When it says AI, it is right ${per100(metrics.precision)} times in 100. The other ${100 - per100(metrics.precision)} are human writing wrongly flagged.`,
-    },
-    { label: "Recall", value: pct(metrics.recall), note: `Catches ${per100(metrics.recall)} of every 100 AI-written texts.` },
-    { label: "ROC AUC", value: metrics.roc_auc.toFixed(3), note: "How well it ranks AI text above human text. 1.000 is perfect, 0.500 is a coin toss." },
-  ];
-  return (
-    <Card>
-      <Box
-        component="dl"
-        sx={{
-          m: 0,
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-          "& > div": { p: 2.5, borderColor: "divider" },
-          "& > div:nth-of-type(n+2)": { borderTop: { xs: 1, sm: 0 }, borderColor: "divider" },
-          "& > div:nth-of-type(n+3)": { borderTop: { sm: 1 }, borderColor: "divider" },
-          "& > div:nth-of-type(even)": { borderLeft: { sm: 1 }, borderColor: "divider" },
-        }}
-      >
-        {items.map((m) => (
-          <div key={m.label}>
-            <Typography component="dt" variant="body2" color="text.secondary">
-              {m.label}
-            </Typography>
-            <Typography component="dd" sx={{ m: 0, fontSize: "1.5rem", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-              {m.value}
-            </Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0, mt: 0.5 }}>
-              {m.note}
-            </Typography>
-          </div>
-        ))}
-      </Box>
+          {children}
+        </Stack>
+      </CardContent>
     </Card>
   );
 }
 
-// Within 2% of each other counts as no real difference
-const sameish = (f) =>
-  Math.abs(f.ai_mean - f.human_mean) / Math.max(Math.abs(f.ai_mean), Math.abs(f.human_mean), 1e-9) < 0.02;
-
-// The 20 feature names from the API, in groups a reader can follow. Anything new goes under "Other".
-const GROUPS = [
-  { title: "Vocabulary", names: ["ttr", "hapax_ratio", "yules_k", "stopword_ratio", "mean_word_len"] },
-  { title: "Sentences", names: ["n_sentences", "sent_len_mean", "sent_len_std", "sent_len_cv"] },
-  { title: "Punctuation and capitals", names: ["comma_ratio", "semicolon_ratio", "exclaim_ratio", "question_ratio", "uppercase_ratio"] },
-  { title: "Readability", names: ["flesch_reading_ease", "gunning_fog", "smog_index", "avg_syllables_per_word"] },
-  { title: "Stock phrases", names: ["ai_phrase_rate", "human_phrase_rate"] },
-];
-
-function groupFeatures(features) {
-  const known = new Set(GROUPS.flatMap((g) => g.names));
-  const groups = GROUPS.map((g) => ({
-    title: g.title,
-    rows: g.names.map((n) => features.find((f) => f.name === n)).filter(Boolean),
-  }));
-  groups.push({ title: "Other", rows: features.filter((f) => !known.has(f.name)) });
-  return groups.filter((g) => g.rows.length > 0);
-}
-
-function FeatureTable({ features }) {
-  const num = { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
-  const hideOnPhone = { display: { xs: "none", sm: "table-cell" } };
-  const higherIn = (f) => (sameish(f) ? "About the same" : f.ai_mean > f.human_mean ? "Higher in AI text" : "Higher in human text");
-
-  return (
-    <Stack spacing={1.5}>
-      <Box sx={{ width: "100%", overflowX: "auto" }}>
-        <Table size="small" aria-describedby="features-caption">
-          <TableHead>
-            <TableRow sx={{ "& th": { color: "text.secondary", fontWeight: 400 } }}>
-              <TableCell component="th">Feature</TableCell>
-              <TableCell component="th" sx={num}>Human</TableCell>
-              <TableCell component="th" sx={num}>AI</TableCell>
-              <TableCell component="th" sx={hideOnPhone}>Higher in</TableCell>
-            </TableRow>
-          </TableHead>
-          {groupFeatures(features).map((group) => (
-            <TableBody key={group.title}>
-              <TableRow>
-                <TableCell component="th" scope="rowgroup" colSpan={4} sx={{ fontWeight: 600, pt: 2.5, borderBottom: 0 }}>
-                  {group.title}
-                </TableCell>
-              </TableRow>
-              {group.rows.map((f) => (
-                <TableRow key={f.name}>
-                  <TableCell component="th" scope="row">
-                    {f.label}
-                    {/* On a phone the "Higher in" column moves under the name */}
-                    <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "block", sm: "none" } }}>
-                      {higherIn(f)}
-                    </Typography>
-                  </TableCell>
-                  <TableCell sx={num}>{formatValue(f.human_mean)}</TableCell>
-                  <TableCell sx={num}>{formatValue(f.ai_mean)}</TableCell>
-                  <TableCell sx={hideOnPhone}>{higherIn(f)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          ))}
-        </Table>
-      </Box>
-      <Typography id="features-caption" variant="body2" color="text.secondary">
-        Average scores over the held-out test set. No single measure decides the verdict; the model weighs all of them together.
-      </Typography>
-    </Stack>
-  );
-}
-
-function Limits({ limits, types }) {
-  const mb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
-  const rows = [
-    ["Pasted text", `Up to ${limits.max_text_chars.toLocaleString("en-US")} characters`],
-    ["File types", types.join(", ")],
-    ["File size", `Up to ${mb(limits.max_upload_bytes)}`],
-    ["PDFs", `Up to ${limits.pdf_max_pages} pages`],
-    ["Scans and photos", `Up to ${limits.ocr_max_pages} pages, read with OCR (slower)`],
-  ];
-  return (
-    <Stack spacing={3}>
-      <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "180px 1fr" }, rowGap: 1, columnGap: 2 }}>
-        {rows.map(([k, v]) => (
-          <Box key={k} sx={{ display: "contents" }}>
-            <Typography component="dt" color="text.secondary">{k}</Typography>
-            <Typography component="dd" sx={{ m: 0, mb: { xs: 1, sm: 0 } }}>{v}</Typography>
-          </Box>
-        ))}
-      </Box>
-      <Box>
-        <Typography variant="h3" sx={{ fontSize: "1rem", mb: 1 }}>
-          Where it is weaker
-        </Typography>
-        <Box component="ul" sx={{ m: 0, pl: 2.5, "& li": { mb: 0.75 } }}>
-          <li>Short texts. Under 25 words the score is unreliable, and the range is wide.</li>
-          <li>AI text that a person has heavily rewritten, or human text run through a grammar tool.</li>
-          <li>Lists, code, tables and writing that is not in English.</li>
-          <li>Writers whose natural style is very formal and even, who can be flagged as AI.</li>
-        </Box>
-      </Box>
-    </Stack>
-  );
-}
-
-function LoadingSections() {
-  return (
-    <Stack spacing={2} aria-hidden="true" sx={{ py: 4, borderTop: 1, borderColor: "divider" }}>
-      <Skeleton variant="rounded" height={24} width="40%" animation={false} />
-      <Skeleton variant="rounded" height={160} animation={false} />
-      <Skeleton variant="rounded" height={240} animation={false} />
-    </Stack>
-  );
-}
-
 export default function About() {
-  const [state, setState] = useState({ status: "loading", info: null, error: null });
-  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState("loading"); // loading, success, error
+  const [info, setInfo] = useState(null);
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0); // bump this to fetch again
 
   useEffect(() => {
-    let cancelled = false; // ignore a reply that arrives after the page is closed
+    let cancelled = false; // ignore the answer if the page was closed meanwhile
     getModelInfo()
-      .then((info) => !cancelled && setState({ status: "success", info, error: null }))
-      .catch((error) => !cancelled && setState({ status: "error", info: null, error }));
-    return () => { cancelled = true; };
+      .then((data) => {
+        if (cancelled) return;
+        setInfo(data);
+        setStatus("success");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err);
+        setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [attempt]);
 
   function retry() {
-    setState({ status: "loading", info: null, error: null });
+    setStatus("loading");
     setAttempt((n) => n + 1);
   }
 
-  const { status, info, error } = state;
+  const metrics = Object.entries(info?.test_metrics ?? {});
+  const features = Array.isArray(info?.features) ? info.features : [];
+  const limits = info?.limits ?? {};
+  const fileTypes = info?.accepted_file_types ?? [];
 
   return (
-    <Stack>
-      <Box sx={{ pb: 4 }}>
-        <Typography variant="h1">About the detector</Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: "70ch" }}>
-          How it decides, how often it is right, and when not to trust it. The score is a statistical estimate, never
-          proof on its own.
-        </Typography>
-        <Button component={RouterLink} to="/" variant="contained" sx={{ mt: 2 }}>
-          Check some writing
-        </Button>
-      </Box>
+    <Stack spacing={3}>
+      <Typography variant="h1">About</Typography>
 
-      <Section
-        id="how-heading"
-        title="How it works"
-        description="Two models read the text. Neither sees who wrote it or where it came from."
-      >
-        <Box component="ol" sx={{ m: 0, pl: 2.5, "& li": { mb: 1.5 }, maxWidth: "70ch" }}>
+      <Section id="read-heading" title="How to read the score">
+        <Box component="ul" sx={{ m: 0, pl: 3, "& li": { mb: 1 } }}>
           <li>
-            <strong>Clean the text.</strong> Files are turned into plain text (with OCR for scans and photos). Hidden
-            characters and look-alike letters used to fool detectors are removed, and links, email addresses and IP
-            addresses are masked so they cannot sway the score.
+            <strong>The big percentage</strong> is the model&rsquo;s estimate that the text was written by AI.
+            Near 0% looks human-written. Near 100% looks AI-generated. Around 50% means it cannot tell.
           </li>
           <li>
-            <strong>Score the whole text.</strong> 20 style measures, such as word variety, sentence rhythm,
-            readability and stock phrases, go into a gradient-boosted model that gives the probability the text is AI.
+            <strong>The 95% range</strong> shows how sure the model is. A narrow range means more confidence. A
+            wide range means less, and short texts always give wider ranges. The result only says &ldquo;likely
+            AI&rdquo; or &ldquo;likely human&rdquo; when the whole range sits on one side of 50%.
           </li>
           <li>
-            <strong>Score each sentence.</strong> A second model reads a small window around every sentence, which
-            gives the blue and orange highlights.
+            <strong>&ldquo;Uncertain&rdquo;</strong> means the 95% range crosses the 50% line, so the model cannot
+            tell which side the true score is on. It does not mean the text is part human and part AI.
           </li>
           <li>
-            <strong>Give a range and a verdict.</strong> The 95% range shows how sure the score is. If the whole range
-            is at or above {info ? `${Math.round(info.threshold * 100)}%` : "50%"} the verdict is Likely AI; if it is all below, Likely
-            human; if it crosses that line, Uncertain.
+            <strong>Sentence shading</strong> scores each sentence on its own. Orange and underlined leans AI.
+            Blue leans human. One shaded sentence proves nothing by itself.
+          </li>
+          <li>
+            <strong>It is an estimate, not proof.</strong> Formal writing, writing by non-native English speakers
+            and very short texts can all be wrongly flagged. Use a result to start a conversation, not to accuse
+            anyone.
           </li>
         </Box>
       </Section>
 
-      {status === "loading" && <LoadingSections />}
+      {status === "loading" && (
+        <Box role="status">
+          <Typography sx={{ mb: 1 }}>Loading model details&hellip;</Typography>
+          <LinearProgress aria-label="Loading model details" />
+        </Box>
+      )}
 
       {status === "error" && (
-        <Box sx={{ py: 4, borderTop: 1, borderColor: "divider" }}>
-          <Alert
-            severity="error"
-            action={<Button color="inherit" size="small" onClick={retry}>Retry</Button>}
-          >
-            Couldn&rsquo;t load the model details. {getErrorMessage(error)}
-          </Alert>
-        </Box>
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={retry}>
+              Try again
+            </Button>
+          }
+        >
+          Could not load the model details. {getErrorMessage(error)}
+        </Alert>
       )}
 
       {status === "success" && (
         <>
-          <Section
-            id="accuracy-heading"
-            title="How accurate it is"
-            description="Measured on a held-out test set of essays and answers the model never saw while training."
-          >
-            <Metrics metrics={info.test_metrics} />
+          <Section id="model-heading" title="Model card">
+            <Stack spacing={0.5}>
+              <Typography>
+                Model: <strong>{info?.name ?? "not provided"}</strong>
+              </Typography>
+              <Typography>
+                Version: <strong>{info?.version ?? "not provided"}</strong>
+              </Typography>
+              {typeof info?.threshold === "number" && (
+                <Typography>
+                  Decision threshold: <strong>{info.threshold}</strong>. A score at or above it leans AI, below it
+                  leans human.
+                </Typography>
+              )}
+            </Stack>
+
+            {metrics.length > 0 ? (
+              <TableContainer>
+                <Table size="small" aria-label="Model accuracy measures">
+                  <caption>Measured on texts the model never saw while it was being trained.</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Measure</TableCell>
+                      <TableCell component="th" scope="col" align="right">Score on test data</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {metrics.map(([key, value]) => (
+                      <TableRow key={key}>
+                        <TableCell component="th" scope="row">{METRIC_LABELS[key] ?? key}</TableCell>
+                        <TableCell align="right">{formatMetric(key, value)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ) : (
+              <Typography color="text.secondary">No accuracy measures were provided.</Typography>
+            )}
+
+            {features.length > 0 && (
+              <TableContainer>
+                <Table size="small" aria-label="Writing features the model uses">
+                  <caption>
+                    The average of each style feature across human-written and AI-generated texts in the test data.
+                  </caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Feature</TableCell>
+                      <TableCell component="th" scope="col" align="right">Human average</TableCell>
+                      <TableCell component="th" scope="col" align="right">AI average</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {features.map((f) => (
+                      <TableRow key={f.name}>
+                        <TableCell component="th" scope="row">{f.label ?? f.name}</TableCell>
+                        <TableCell align="right">{formatFeature(f.human_mean)}</TableCell>
+                        <TableCell align="right">{formatFeature(f.ai_mean)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
           </Section>
 
-          <Section
-            id="features-heading"
-            title="What it looks at"
-            description="The style measures behind the overall score, with their average for human and for AI writing."
-          >
-            <FeatureTable features={info.features} />
+          <Section id="limits-heading" title="Limits">
+            <Box component="ul" sx={{ m: 0, pl: 3, "& li": { mb: 1 } }}>
+              {limits.max_text_chars != null && (
+                <li>Pasted text: up to {limits.max_text_chars.toLocaleString("en-US")} characters.</li>
+              )}
+              {limits.max_upload_bytes != null && (
+                <li>Files: up to {Math.round((limits.max_upload_bytes / 1_000_000) * 10) / 10} MB.</li>
+              )}
+              {limits.pdf_max_pages != null && <li>PDFs: up to {limits.pdf_max_pages} pages.</li>}
+              {limits.ocr_max_pages != null && (
+                <li>Scanned pages and images are read with OCR: up to {limits.ocr_max_pages} pages.</li>
+              )}
+              {limits.image_max_pixels != null && (
+                <li>Images: up to {Math.round(limits.image_max_pixels / 1_000_000)} megapixels.</li>
+              )}
+              {fileTypes.length > 0 && <li>Accepted file types: {fileTypes.join(", ")}.</li>}
+              <li>Results are unreliable under {MIN_WORDS} words.</li>
+              <li>The model estimates how likely text is to be AI-generated. It cannot know who or what wrote it.</li>
+            </Box>
           </Section>
-
-          <Section id="limits-heading" title="Limits" description="What the detector accepts, and where its answer is weakest.">
-            <Limits limits={info.limits} types={info.accepted_file_types} />
-          </Section>
-
-          <Box sx={{ py: 3, borderTop: 1, borderColor: "divider" }}>
-            <Typography variant="body2" color="text.secondary">
-              Model: {info.name} · version{" "}
-              <Box component="code" sx={{ fontFamily: "ui-monospace, Consolas, monospace" }}>{info.version}</Box>
-            </Typography>
-          </Box>
         </>
       )}
     </Stack>

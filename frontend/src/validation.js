@@ -1,13 +1,13 @@
-// Front-end input checks, for usability only. The back end enforces the same limits for security.
 
 export const MAX_CHARS = 20_000;
 export const MIN_WORDS = 25;
 
 export function countWords(text) {
-  const t = text.trim();
-  return t === "" ? 0 : t.split(/\s+/).length;
+  const trimmed = text.trim();
+  return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
 }
 
+// Returns { error, warning, words }
 export function validateText(text) {
   const words = countWords(text);
 
@@ -31,16 +31,15 @@ export function validateText(text) {
   return { error: null, warning: null, words };
 }
 
-// Same list as ALLOWED_EXT on the back end (services/uploads.py)
 export const ALLOWED_EXTENSIONS = [".txt", ".md", ".html", ".htm", ".docx", ".pdf", ".png", ".jpg", ".jpeg"];
-export const MAX_FILE_BYTES = 2_000_000; // 2 MB, the same number of bytes as MAX_UPLOAD_BYTES on the back end
+export const MAX_FILE_BYTES = 2_000_000;
 
 export function getExtension(filename) {
   const dot = filename.lastIndexOf(".");
   return dot === -1 ? "" : filename.slice(dot).toLowerCase();
 }
 
-// Returns an error message (string), or null if the file is fine
+// Returns an error message (string) or null if the file is fine
 export function validateFile(file) {
   const ext = getExtension(file.name);
   if (!ALLOWED_EXTENSIONS.includes(ext)) {

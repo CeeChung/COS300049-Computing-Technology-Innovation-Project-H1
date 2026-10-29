@@ -1,5 +1,3 @@
-// Everything about errors lives here so the rest of the app (and the tests)
-// can use it without touching the network
 
 export class ApiError extends Error {
   constructor({ code = "UNKNOWN", status = 0, message = "", fields = [], requestId = null, retryAfter = null } = {}) {
@@ -13,7 +11,6 @@ export class ApiError extends Error {
   }
 }
 
-// Plain-language text for every error code in API.md, plus three of our own
 const MESSAGES = {
   // 400
   INVALID_FILENAME: "Rename the file and try again.",
@@ -23,6 +20,7 @@ const MESSAGES = {
   FILE_TOO_LARGE: "That file is too large. Choose a smaller file.",
   PAYLOAD_TOO_LARGE: "That request is too large. Try something smaller.",
   PDF_TOO_MANY_PAGES: "That PDF has too many pages. Try a shorter one.",
+  PDF_PAGE_TOO_LARGE: "A page in that PDF is too large to read. Try a different file.",
   SCAN_TOO_MANY_PAGES: "That scanned document has too many pages to read. Try fewer pages.",
   IMAGE_TOO_LARGE: "That image is too large. Try a smaller one.",
   DOCX_TOO_LARGE: "That Word file is too large once opened. Try a shorter document.",
@@ -54,7 +52,7 @@ const GENERIC = "Something went wrong. Please try again.";
 export function getErrorMessage(error) {
   const { code, status, message, fields = [], requestId, retryAfter } = error ?? {};
 
-  // 503: busy / timeout / restarted. Say when to retry if the server told us
+  // Say when to retry if the server told us
   if (code === "SERVER_BUSY") {
     const wait = Number.isFinite(retryAfter)
       ? `${retryAfter} second${retryAfter === 1 ? "" : "s"}`
@@ -64,12 +62,12 @@ export function getErrorMessage(error) {
   if (code === "PROCESSING_TIMEOUT") return "That took too long to process. Try shorter text or a smaller file.";
   if (code === "WORKER_RESTARTED") return "The detector restarted while checking your input. Please try again.";
 
-  // 422 with field messages: show what the back end said about each field
+  // 422 with field messages: show what the back end said about each field.
   if (code === "VALIDATION_ERROR" && fields.length > 0) {
     return fields.map((f) => f.message).join(" ");
   }
 
-  // Server faults: generic text plus the reference number to quote
+  // Server faults
   if (SERVER_FAULT_CODES.has(code)) {
     return requestId
       ? `${MESSAGES[code]} If it keeps happening, quote reference ${requestId}.`
@@ -78,13 +76,13 @@ export function getErrorMessage(error) {
 
   if (MESSAGES[code]) return MESSAGES[code];
 
-  // Unknown code: fall back on the status, then on the server's own (safe) message
+  // Unknown code
   if (status === 503) return "The detector is busy. Please try again in a few seconds.";
   if (status >= 500) return GENERIC;
   return message || GENERIC;
 }
 
-// For showing a message beside the matching form field: { text: "Text must not be empty." }
+// For showing a message beside the matching form field
 export function getFieldErrors(error) {
   const out = {};
   for (const f of error?.fields ?? []) {
