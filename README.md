@@ -186,6 +186,10 @@ Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q. and Liu, T.-Y. 
 highly efficient gradient boosting decision tree', in *Advances in Neural Information Processing
 Systems 30*. Curran Associates, pp. 3146–3154.
 
+Google (n.d.) *Material Icons*. Available at: https://fonts.google.com/icons?icon.set=Material+Icons
+(Accessed: 30 October 2026). Apache License 2.0; used through the `@mui/icons-material` package
+(MUI, version 6.1.10, MIT licence).
+
 Kleczek, D. (2023) *DAIGT V2 train dataset*. Kaggle. Available at:
 https://www.kaggle.com/datasets/thedrcat/daigt-v2-train-dataset (Accessed: 27 October 2026).
 
@@ -200,6 +204,11 @@ Document Analysis and Recognition (ICDAR 2007)*. IEEE, pp. 629–633.
 
 Unicode Consortium (n.d.) *Unicode Technical Standard #39: Unicode security mechanisms*. Available
 at: https://www.unicode.org/reports/tr39/ (Accessed: 27 October 2026).
+
+**Icons and logo.** The app logo and the simpler magnifier mark used for the browser
+tab were designed by our team; the originals and the versions the app uses are in `frontend/img/`. The verdict icons are Google Material Icons: `SmartToyOutlined` for
+"Likely AI-generated", `PersonOutlined` for "Likely human-written" and `HelpOutlineOutlined` for
+"Uncertain" (`frontend/src/components/ResultCard.jsx`).
 
 Framework documentation used throughout: FastAPI (https://fastapi.tiangolo.com/), React
 (https://react.dev/), Material UI (https://mui.com/material-ui/) and Recharts
