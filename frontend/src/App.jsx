@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link as RouterLink, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Box, Container, Link, Stack, Typography } from "@mui/material";
-import FindInPageOutlinedIcon from "@mui/icons-material/FindInPageOutlined";
+import logo from "../img/logo-header.png";
 import Detector from "./pages/Detector";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
@@ -69,22 +69,8 @@ export default function App() {
               spacing={1.5}
               sx={{ color: "text.primary", textDecoration: "none" }}
             >
-              {/* The icon is decoration only, so it is hidden from screen readers. */}
-              <Box
-                aria-hidden="true"
-                sx={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 1,
-                  bgcolor: "primary.main",
-                  color: "primary.contrastText",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <FindInPageOutlinedIcon />
-              </Box>
+              {/* Team logo. Decorative here because the name beside it says the same, so alt is empty */}
+              <Box component="img" src={logo} alt="" sx={{ width: 48, height: 48, display: "block" }} />
               <Box>
                 <Typography variant="h3" component="span" sx={{ display: "block", fontSize: "1.125rem", lineHeight: 1.2 }}>
                   AI Text Detector

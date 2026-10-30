@@ -20,6 +20,11 @@ into the text box to see an error state.
 ## Layout
 
 ```
+img/
+  AI detector logo.png   original team logo
+  Tab logo.png           original magnifier mark
+  logo-header.png        the logo trimmed for the header
+  tab-icon.png           the mark on a white tile for the browser tab
 src/
   main.jsx               entry: theme, error boundary, router
   App.jsx                header, routes, footer
@@ -52,5 +57,7 @@ src/
   failed; every colour also comes with a word, an icon, a shape or an underline.
 - **User text is only ever rendered as text.** The highlights are `<span>`s built from the API's
   sentence offsets, never `dangerouslySetInnerHTML`.
+- **Icons** are Google Material Icons through `@mui/icons-material` (robot for AI, person for
+  human, question mark for uncertain), so a verdict never relies on colour alone.
 - **Session history lives in React state in App.jsx**, so it survives moving to About and back.
   Nothing is stored in the browser or sent anywhere.
