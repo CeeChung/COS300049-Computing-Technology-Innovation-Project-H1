@@ -5,6 +5,9 @@ import HelpOutlineOutlined from "@mui/icons-material/HelpOutlineOutlined";
 import { colors } from "../theme";
 import { VERDICT_LABELS } from "../verdict";
 
+// The verdict card: verdict and score first (largest on screen), then the 95% range, then notes.
+
+// One lookup table instead of three if/else branches.
 // Every verdict gets an icon and a word, so colour is never the only signal
 const VERDICTS = {
   ai: { label: VERDICT_LABELS.ai, Icon: SmartToyOutlined, background: colors.aiTint, color: colors.aiText },
@@ -14,7 +17,13 @@ const VERDICTS = {
 
 const pct = (p) => `${Math.round(p * 100)}%`;
 
-export default function ResultCard({ result, headingRef }) {
+// Back-end warnings arrive in lower case ("fewer than 25 words: ..."), so start each with a capital
+const sentenceCase = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+
+// Steps the back end reports, in plain words ("OCR", "PDF text layer"); the cleaning step is left out
+const readAs = (steps = []) => steps.filter((s) => !s.startsWith("normalise")).join(", ");
+
+export default function ResultCard({ result, headingRef, stale = false, checkNumber = null }) {
   const verdict = VERDICTS[result.verdict] ?? VERDICTS.uncertain;
   const { Icon } = verdict;
   const warnings = result.warnings ?? [];
@@ -24,10 +33,17 @@ export default function ResultCard({ result, headingRef }) {
       <CardContent>
         <Stack spacing={3}>
           <Typography id="result-heading" variant="h2" tabIndex={-1} ref={headingRef}>
-            Result
+            {checkNumber ? `Result of check ${checkNumber}` : "Result"}
           </Typography>
 
-          {/* Verdict + percentage */}
+          {/* Notice when the input has changed since this check, so an old result never looks current */}
+          {stale && (
+            <Alert severity="info">
+              You changed the input after this check. Choose <strong>Check for AI</strong> again to update the result.
+            </Alert>
+          )}
+
+          {/* Verdict + percentage: the most prominent element */}
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={2}
@@ -51,7 +67,7 @@ export default function ResultCard({ result, headingRef }) {
             </Box>
           </Stack>
 
-          {/* Range bar */}
+          {/* The 95% range as a bar, with the 50% line and the score marker */}
           <Box>
             <Typography variant="h3" component="h3" sx={{ mb: 1 }}>
               95% range: {pct(result.ci_low)} to {pct(result.ci_high)}
@@ -95,6 +111,7 @@ export default function ResultCard({ result, headingRef }) {
             </Stack>
           </Box>
 
+          {/* One-line explanation, only for "uncertain" */}
           {result.verdict === "uncertain" && (
             <Typography>
               <strong>Uncertain</strong> means the 95% range crosses the 50% line, so the model cannot tell which
@@ -103,12 +120,19 @@ export default function ResultCard({ result, headingRef }) {
             </Typography>
           )}
 
-          {/* Warnings */}
+          {/* How the input was read, so OCR or PDF conversion is visible */}
+          {readAs(result.input?.steps) && (
+            <Typography variant="body2" color="text.secondary">
+              {result.n_words?.toLocaleString("en-US")} words · {result.n_sentences} sentences · read as: {readAs(result.input.steps)}
+            </Typography>
+          )}
+
+          {/* Back-end warnings, e.g. short text or hidden characters removed */}
           {warnings.length > 0 && (
             <Alert severity="warning" role="status">
               <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                 {warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
+                  <li key={i}>{sentenceCase(w)}</li>
                 ))}
               </Box>
             </Alert>
