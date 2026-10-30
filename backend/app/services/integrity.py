@@ -19,6 +19,8 @@ def sha256(path: Path) -> str:
 
 
 def verify(path: Path, expected: str) -> str:
+    # called from main.py before any joblib.load: a swapped .joblib could run code while it is unpickled,
+    # so the file is hashed first and any mismatch stops the server from starting
     if not expected:
         raise ModelIntegrityError(f"No SHA-256 recorded for {path.name}; set it in .env before starting.")
     if not path.exists():

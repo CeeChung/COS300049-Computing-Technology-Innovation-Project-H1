@@ -37,6 +37,7 @@ class RequestContextMiddleware:
         started = time.perf_counter()
         status = {"code": 500, "sent": False}
 
+        # every response passes through here, so the request id and security headers are added in one place
         async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":
                 status["code"], status["sent"] = message["status"], True
@@ -51,11 +52,13 @@ class RequestContextMiddleware:
                 message["headers"] = headers
             await send(message)
 
+        # size check, step 1: a declared Content-Length over the limit is refused before reading a byte
         declared = dict(scope.get("headers", [])).get(b"content-length")
         if declared is not None and declared.isdigit() and int(declared) > limit:
             await self._reject(send_wrapper, request_id, limit)
             return self._log(scope, status["code"], started, request_id)
 
+        # step 2: count the bytes as they stream in, because Content-Length can be missing or a lie
         received = 0
 
         async def receive_wrapper() -> Message:

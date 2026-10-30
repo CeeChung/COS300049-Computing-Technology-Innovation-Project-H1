@@ -18,11 +18,13 @@ log = logging.getLogger("app.pool")
 class InferencePool:
     def __init__(self, model_dir: str, workers: int, queue_size: int, timeout_s: int, n_boot: int):
         self.workers = workers
-        self.capacity = workers + queue_size
+        self.capacity = workers + queue_size   # jobs running + jobs waiting (2 + 4): request number 7 gets 503
         self.timeout_s = timeout_s
         self._slots = threading.BoundedSemaphore(self.capacity)
         self._in_use = 0
         self._lock = threading.Lock()
+        # processes, not threads: a stuck job can be killed (a thread cannot), and the CPU-heavy model
+        # never blocks the event loop, so /health and other users keep getting answers
         self._pool = ProcessPool(max_workers=workers, initializer=predictor.init_worker,
                                  initargs=(model_dir, n_boot))
         self.ready = False

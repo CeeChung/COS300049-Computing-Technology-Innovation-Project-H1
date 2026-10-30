@@ -42,6 +42,7 @@ def _map_lookalikes(text: str) -> tuple[str, int]:
     letters = [ch for ch in text if ch.isalpha()]
     latin = sum(_is_latin(ch) for ch in letters)
     foreign = sum(1 for ch in letters if not _is_latin(ch) and ch not in LOOKALIKES)
+    # 90% Latin letters = an English text, so a whole look-alike word in it is a disguise, not a foreign word
     mostly_latin = latin and latin / (latin + foreign) >= 0.9
     changed = 0
 

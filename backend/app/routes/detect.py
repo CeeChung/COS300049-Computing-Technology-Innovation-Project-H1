@@ -17,6 +17,8 @@ router = APIRouter(prefix="/api/v1", tags=["Detection"])
 
 
 def _run(request: Request, fn, *args) -> DetectResponse:
+    # every model call goes through the worker pool (DoS defence); limit errors raised inside a worker
+    # come back here and become 413 / 422 in the shared error format
     state = request.app.state
     try:
         result = state.pool.run(fn, *args)
@@ -58,6 +60,8 @@ def detect_text(request: Request, body: Annotated[DetectRequest, Body(openapi_ex
                **responses(400, 413, 415, 422, 500, 503)},
 )
 def detect_file(request: Request, file: Annotated[UploadFile, File(description="The document or image to check.")]):
+    # the upload defence runs cheapest check first: name -> size -> real bytes. Only a file that
+    # passes all three is handed to the worker pool, and it is never written to disk
     ext = uploads.check_filename(file.filename)
     data = uploads.read_limited(file, settings.max_upload_bytes)
     uploads.check_content(data, ext)

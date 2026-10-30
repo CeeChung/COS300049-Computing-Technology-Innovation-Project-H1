@@ -22,6 +22,26 @@
     "human_fp_under_attack_max_after": 3.4
   },
   "multilingual": {
-    "note": "add genuine non-English human texts to multilingual_human.csv to measure this"
+    "texts": 50,
+    "warned": 4,
+    "warning_rate_pct": 8.0,
+    "texts_changed": 2,
+    "verdict_flips": 0,
+    "by_group": {
+      "native": {
+        "texts": 30,
+        "warned": 3,
+        "warning_rate_pct": 10.0,
+        "texts_changed": 1,
+        "verdict_flips": 0
+      },
+      "quoted": {
+        "texts": 20,
+        "warned": 1,
+        "warning_rate_pct": 5.0,
+        "texts_changed": 1,
+        "verdict_flips": 0
+      }
+    }
   }
 }

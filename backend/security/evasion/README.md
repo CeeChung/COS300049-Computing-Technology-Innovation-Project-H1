@@ -59,10 +59,11 @@ Each character attack is run at 5, 10, 20 and 40% of characters.
 | `evaluate.py` | evasion rate per attack and strength, 95% bootstrap intervals, spread across seeds, share of characters actually changed, per-seed table, human false positives; `--count-uncertain` also counts "uncertain" as evasion |
 | `compare.py` | before vs after chart and table |
 | `baseline_check.py` | which attacks the app's existing cleaning already undoes (no server needed) |
-| `costs.py` | what the defence costs: clean texts changed, extra time, false positives, multilingual warnings |
+| `costs.py` | what the defence costs: clean texts changed, extra time, false positives, multilingual warnings (`--only multilingual` reruns just that check) |
+| `collect_multilingual.py` | fetches the 50 human-written Wikipedia leads (CC BY-SA 4.0) in `data/multilingual_human.csv`, so the multilingual check can be repeated |
 | `no_defence.patch` | switches the defence off for the before run (apply, measure, then `git checkout` the two files) |
 | `build_confusables.py` | shows where the look-alike table in `app/ml/confusables.py` came from |
-| `data/multilingual_human.csv` | genuine non-English human texts written or collected by the team, for the warning-rate cost |
+| `data/multilingual_human.csv` | 50 genuine human texts from Wikipedia: 30 in other languages and scripts, 20 English leads (some quoting native-script names), with their source URLs |
 
 **Evasion rate** = the share of AI texts the app caught that are judged "human" once attacked.
 "Uncertain" is reported separately as partial evasion.
