@@ -117,7 +117,8 @@ export default function SentenceChart({ sentences, selected, onSelect }) {
                     tickFormatter={(v) => `${v}%`}
                     tickLine={false}
                     axisLine={false}
-                    width={44}
+                    width={60}
+                    label={{ value: "AI score", angle: -90, position: "insideLeft", offset: 8, style: { textAnchor: "middle", fontSize: 12 } }}
                     tick={{ fontSize: 12 }}
                   />
                   <Tooltip content={<SentenceTooltip />} cursor={{ fill: "rgba(31, 41, 51, 0.06)" }} />

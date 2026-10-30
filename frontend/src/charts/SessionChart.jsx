@@ -124,7 +124,8 @@ export default function SessionChart({ checks, currentId, onOpen }) {
                     tickFormatter={(v) => `${v}%`}
                     tickLine={false}
                     axisLine={false}
-                    width={44}
+                    width={60}
+                    label={{ value: "AI score", angle: -90, position: "insideLeft", offset: 8, style: { textAnchor: "middle", fontSize: 12 } }}
                     tick={{ fontSize: 12 }}
                   />
                   <Tooltip content={<CheckTooltip />} cursor={false} />
