@@ -33,6 +33,8 @@ def ping() -> bool:
 
 
 def _score(loaded: dict) -> dict:
+    # the whole model pipeline for one input; returns plain types because the result is pickled back
+    # from the worker process to the main process
     r = scoring.score_text(loaded["text"], _STATE["doc"], _STATE["sent"], combine="blend", n_boot=_STATE["n_boot"])
     feats = features.extract_features(loaded["text"])
     warnings = list(loaded["notes"])

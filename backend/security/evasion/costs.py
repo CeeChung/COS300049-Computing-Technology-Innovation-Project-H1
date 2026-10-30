@@ -1,6 +1,7 @@
 # what the 2.8 defence costs, measured rather than guessed
 # usage, after both runs and evaluate.py for both labels, from the backend folder:
 #   python security/evasion/costs.py
+#   python security/evasion/costs.py --only multilingual   (after collect_multilingual.py)
 # 1. clean texts: on all 17,592 Assignment 2 test texts, how many does the defence change at all,
 #    and does the model's verdict change for any of those (scored offline with the real models)
 # 2. speed: extra cleaning time per text, measured directly, plus the API latency of both runs
@@ -118,24 +119,47 @@ def false_positives():
 def multilingual_check():
     if not MULTILINGUAL.exists() or pd.read_csv(MULTILINGUAL).empty:
         return {"note": f"add genuine non-English human texts to {MULTILINGUAL.name} to measure this"}
-    texts = pd.read_csv(MULTILINGUAL)["text"].astype(str)
-    counts = [clean.normalise_with_report(t)[1] for t in texts]
-    changed = [old_normalise(t) != clean.normalise_text(t) for t in texts]
-    return {
-        "texts": len(texts),
-        "warned": sum(c >= clean.WARN_AT for c in counts),
-        "warning_rate_pct": round(100 * sum(c >= clean.WARN_AT for c in counts) / len(texts), 1),
-        "texts_changed": sum(changed),
-    }
+    df = pd.read_csv(MULTILINGUAL)
+    doc, sent = load_models()
+
+    def summarise(texts):
+        counts = [clean.normalise_with_report(t)[1] for t in texts]
+        warned = sum(c >= clean.WARN_AT for c in counts)
+        changed = [t for t in texts if old_normalise(t) != clean.normalise_text(t)]
+        # a changed text only matters if the verdict changes too
+        flips = sum(verdict(old_normalise(t), doc, sent) != verdict(clean.normalise_text(t), doc, sent) for t in changed)
+        return {
+            "texts": len(texts),
+            "warned": warned,
+            "warning_rate_pct": round(100 * warned / len(texts), 1),
+            "texts_changed": len(changed),
+            "verdict_flips": flips,
+        }
+
+    out = summarise(df["text"].astype(str).tolist())
+    # native = whole paragraphs in other scripts; quoted = English quoting a name in its own script
+    if "group" in df.columns:
+        out["by_group"] = {g: summarise(part["text"].astype(str).tolist()) for g, part in df.groupby("group")}
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser(description="Measure what the evasion defence costs.")
     ap.add_argument("--data", default=str(DEFAULT_DATA), help="Assignment 2 unified_clean.csv")
+    ap.add_argument("--only", choices=["multilingual"],
+                    help="rerun one check and keep the other results already in costs.json")
     args = ap.parse_args()
 
     if not hasattr(clean, "normalise_with_report"):
         sys.exit("the defence is not in app/ml/clean.py yet; run this after it is added")
+
+    if args.only == "multilingual":
+        path = RESULTS / "costs.json"
+        report = json.loads(path.read_text()) if path.exists() else {}
+        report["multilingual"] = multilingual_check()
+        path.write_text(json.dumps(report, indent=2))
+        print(json.dumps(report["multilingual"], indent=2))
+        return
 
     report = {}
     if Path(args.data).exists():

@@ -261,6 +261,8 @@ def _cap(text: str, notes: list[str]) -> str:
 
 
 def load_input(source: str | bytes, kind: str = "paste") -> dict:
+    # every input, pasted or uploaded, ends up as the same clean plain text, so the model always sees
+    # text cleaned the same way as in training (plus the 2.8 defence). steps and notes are shown to the user
     # source = pasted text, or the bytes of an upload with kind = its extension
     steps, notes = [], []
     if kind in IMAGE_EXT:

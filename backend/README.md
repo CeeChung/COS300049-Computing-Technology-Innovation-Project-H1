@@ -183,7 +183,14 @@ measured again: 0.0%.
 | Warnings on genuine text | 0 of 17,592 test texts |
 | Time | plain English skips the new steps: 0.058 ms vs 0.069 ms per text; a heavily attacked text takes 0.83 ms vs 0.24 ms; API median 62 ms vs 64 ms |
 | Human texts flagged AI | 3.4% unchanged; under attack the worst case falls from 8.6% to 3.4% |
-| Multilingual false warnings | to be measured on the team's genuine non-English texts in `security/evasion/data/multilingual_human.csv` |
+| Genuine text in other languages and scripts | 50 human-written Wikipedia leads (`collect_multilingual.py`): 30 in 27 other languages, 20 in English, 8 of which quote names in Cyrillic, Greek or Armenian. Warning shown on 4 (8%); text changed on 2 (4%); **0 verdicts changed**. Details below |
+
+What the 4 warnings were: a Hebrew text whose right-to-left marks were removed (the old cleaning
+kept them), Persian and Spanish texts whose zero-width characters the old cleaning already removed
+(the defence now also warns about them), and the English article on the Greek alphabet, whose 24
+genuine Greek letters were rewritten into Latin. The 7 other English texts quoting Cyrillic, Greek
+or Armenian names were left untouched, as intended. So a reader of Persian or Hebrew can see a
+"hidden characters" warning on genuine text; we accepted that because no verdict changed.
 
 A rare genuine word made only of look-alike letters inside English text (a short Russian word
 such as "сор") would be rewritten into Latin letters. We accepted that, because the 17,592-text

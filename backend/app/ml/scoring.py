@@ -1,3 +1,6 @@
+# turns cleaned text into the result: split sentences -> score each sentence (sentence model) and the
+# whole text (document model) -> 95% range by resampling -> verdict from that range
+
 from __future__ import annotations
 
 import re
@@ -58,13 +61,16 @@ def score_text(text, bundle, sent_bundle=None, combine="blend", n_boot=200, seed
             subs = [" ".join(sents[j] for j in sorted(rng.choice(n, keep, replace=False))) for _ in range(n_boot)]
             dist = _proba(bundle, subs)
     else:
+        # the app uses "blend": the average of the document score and the mean sentence score
         # bootstrap the mean sentence score: a passage whose sentences disagree gets a wide range
         means = sent_p[rng.integers(0, len(sent_p), (max(n_boot, 1), len(sent_p)))].mean(axis=1)
         s_mean = float(sent_p.mean())
         est, dist = (s_mean, means) if combine == "mean" else ((doc_p + s_mean) / 2, (doc_p + means) / 2)
     lo, hi = (float(v) for v in np.percentile(dist, [2.5, 97.5]))
-    lo, hi = min(lo, est), max(hi, est)
+    lo, hi = min(lo, est), max(hi, est)   # keep the estimate inside its own range
 
+    # decided on the whole range, not the single score: only a range entirely on one side of the threshold
+    # gives a firm verdict, so a borderline text says Uncertain instead of guessing
     t = bundle.get("threshold", 0.5)
     verdict = "likely AI" if lo >= t else "likely human" if hi < t else "uncertain"
     n_tokens = len(text.split())
