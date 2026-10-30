@@ -23,6 +23,7 @@ const MESSAGES = {
   FILE_TOO_LARGE: "That file is too large. Choose a smaller file.",
   PAYLOAD_TOO_LARGE: "That request is too large. Try something smaller.",
   PDF_TOO_MANY_PAGES: "That PDF has too many pages. Try a shorter one.",
+  PDF_PAGE_TOO_LARGE: "A page in that PDF is too large to read. Try a different file.",
   SCAN_TOO_MANY_PAGES: "That scanned document has too many pages to read. Try fewer pages.",
   IMAGE_TOO_LARGE: "That image is too large. Try a smaller one.",
   DOCX_TOO_LARGE: "That Word file is too large once opened. Try a shorter document.",

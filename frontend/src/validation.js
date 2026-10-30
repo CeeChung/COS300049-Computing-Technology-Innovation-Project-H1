@@ -4,10 +4,11 @@ export const MAX_CHARS = 20_000;
 export const MIN_WORDS = 25;
 
 export function countWords(text) {
-  const t = text.trim();
-  return t === "" ? 0 : t.split(/\s+/).length;
+  const trimmed = text.trim();
+  return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
 }
 
+// Returns { error, warning, words }
 export function validateText(text) {
   const words = countWords(text);
 
@@ -40,7 +41,7 @@ export function getExtension(filename) {
   return dot === -1 ? "" : filename.slice(dot).toLowerCase();
 }
 
-// Returns an error message (string), or null if the file is fine
+// Returns an error message (string) or null if the file is fine
 export function validateFile(file) {
   const ext = getExtension(file.name);
   if (!ALLOWED_EXTENSIONS.includes(ext)) {

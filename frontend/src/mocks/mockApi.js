@@ -237,7 +237,7 @@ export async function getModelInfo() {
     test_metrics: { accuracy: 0.9528, precision: 0.9292, recall: 0.9451, f1: 0.9371, roc_auc: 0.9902 },
     features: MODEL_FEATURES,
     limits: { max_text_chars: MAX_CHARS, max_upload_bytes: MAX_FILE_BYTES, pdf_max_pages: 20, ocr_max_pages: 5, image_max_pixels: 12_000_000 },
-    accepted_file_types: ACCEPTED,
+    accepted_file_types: [...ACCEPTED].sort(), // the real API returns sorted(ALLOWED_EXT)
   };
 }
 
