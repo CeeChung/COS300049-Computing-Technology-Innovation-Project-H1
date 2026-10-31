@@ -151,7 +151,7 @@ export default function SessionChart({ checks, currentId, onOpen }) {
 
           {/* The same checks as a table: keyboard and screen-reader access to every point */}
           {rows.length > 0 && (
-            <Box sx={{ overflowX: "auto" }}>
+            <Box sx={{ overflowX: "auto", position: "relative" }}>
               <Table size="small" aria-label="Checks this session" sx={{ "& td, & th": { px: { xs: 1, sm: 2 } } }}>
                 <TableHead>
                   <TableRow sx={{ "& th": { color: "text.secondary", fontWeight: 400 } }}>
