@@ -7,12 +7,13 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Limits:
-    max_text_chars: int = 20_000
-    pdf_max_pages: int = 20
-    ocr_max_pages: int = 5
-    image_max_pixels: int = 12_000_000
-    docx_max_unzipped: int = 10_000_000
-    docx_max_ratio: int = 100
+    # undefended baseline: no caps, same as assignment 2
+    max_text_chars: int = 10**12
+    pdf_max_pages: int = 10**12
+    ocr_max_pages: int = 10**12
+    image_max_pixels: int = 10**12
+    docx_max_unzipped: int = 10**12
+    docx_max_ratio: int = 10**12
 
 
 LIMITS = Limits()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,8 +14,7 @@ from . import errors
 from .config import settings
 from .middleware import RequestContextMiddleware
 from .routes import detect, meta
-from .services import integrity
-from .services.worker_pool import InferencePool
+from .services import integrity, predictor
 
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
@@ -30,11 +30,11 @@ async def lifespan(app: FastAPI):
     app.state.model_version = digest[:12]
     app.state.model_card = json.loads((d / "model_card.json").read_text(encoding="utf-8"))
 
-    app.state.pool = InferencePool(str(d), settings.workers, settings.queue_size, settings.job_timeout_s, settings.n_boot)
-    app.state.pool.warm_up()
-    log.info("models verified and loaded in %d workers (version %s)", settings.workers, app.state.model_version)
+    # undefended baseline: models live in the server process itself, no worker pool, no queue limit
+    predictor.init_worker(str(d), settings.n_boot)
+    app.state.pool = SimpleNamespace(ready=True, in_use=0, capacity=0)
+    log.info("UNDEFENDED baseline: models loaded in the server process (version %s)", app.state.model_version)
     yield
-    app.state.pool.close()
 
 
 def create_app() -> FastAPI:

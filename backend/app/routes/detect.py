@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Body, File, Request, UploadFile
@@ -16,12 +17,15 @@ from .examples import DETECT_REQUEST, DETECT_RESPONSE, responses
 router = APIRouter(prefix="/api/v1", tags=["Detection"])
 
 
+# undefended baseline: uploads are saved under the name the user sent, nothing is checked
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
+
+
 def _run(request: Request, fn, *args) -> DetectResponse:
-    # every model call goes through the worker pool (DoS defence); limit errors raised inside a worker
-    # come back here and become 413 / 422 in the shared error format
     state = request.app.state
     try:
-        result = state.pool.run(fn, *args)
+        # called straight inside async def, so the whole server waits for it
+        result = fn(*args)
     except InputLimitError as e:
         raise ApiError(413, e.code, e.message)
     except UnreadableInput:
@@ -41,7 +45,7 @@ def _run(request: Request, fn, *args) -> DetectResponse:
     ),
     responses={200: {"content": {"application/json": {"example": DETECT_RESPONSE}}}, **responses(413, 422, 500, 503)},
 )
-def detect_text(request: Request, body: Annotated[DetectRequest, Body(openapi_examples=DETECT_REQUEST)]):
+async def detect_text(request: Request, body: Annotated[DetectRequest, Body(openapi_examples=DETECT_REQUEST)]):
     return _run(request, predictor.score_text_job, body.text)
 
 
@@ -59,10 +63,10 @@ def detect_text(request: Request, body: Annotated[DetectRequest, Body(openapi_ex
     responses={200: {"content": {"application/json": {"example": DETECT_RESPONSE}}},
                **responses(400, 413, 415, 422, 500, 503)},
 )
-def detect_file(request: Request, file: Annotated[UploadFile, File(description="The document or image to check.")]):
-    # the upload defence runs cheapest check first: name -> size -> real bytes. Only a file that
-    # passes all three is handed to the worker pool, and it is never written to disk
-    ext = uploads.check_filename(file.filename)
-    data = uploads.read_limited(file, settings.max_upload_bytes)
-    uploads.check_content(data, ext)
+async def detect_file(request: Request, file: Annotated[UploadFile, File(description="The document or image to check.")]):
+    data = await file.read()
+    UPLOAD_DIR.mkdir(exist_ok=True)
+    target = UPLOAD_DIR / file.filename
+    target.write_bytes(data)
+    ext = Path(file.filename).suffix.lower()
     return _run(request, predictor.score_file_job, data, ext)
