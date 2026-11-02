@@ -432,7 +432,7 @@ Framework documentation used throughout: FastAPI (https://fastapi.tiangolo.com/)
 
 ## Use of generative AI
 
-We used Claude (Anthropic) as an assistant for explanations, reviews and suggestions. The system
+We used Claude and ChatGPT as an assistant for explanations, reviews and suggestions. The system
 design, the model, the attack and defence logic, and the measurement plan are our own work: each
 suggestion was read, changed where needed, run and tested by the team, and each of us can explain
 our own part. Prompts marked *verbatim* are copied exactly; the others are paraphrased from our
