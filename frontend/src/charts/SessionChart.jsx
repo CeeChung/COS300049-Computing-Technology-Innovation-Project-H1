@@ -21,7 +21,8 @@ const SERIES = [
 
 const pct = (p) => Math.round(p * 100);
 const hideOnPhone = { display: { xs: "none", sm: "table-cell" } };
-const visuallyHidden = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" };
+// "1px" as a string: in MUI sx a bare 1 means 100%, which made this hidden label stretch the table
+const visuallyHidden = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 
 function CheckTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
