@@ -1,8 +1,8 @@
 diff --git a/backend/app/ml/clean.py b/backend/app/ml/clean.py
-index a455334..8e90b7b 100644
+index 75e2f65..8e90b7b 100644
 --- a/backend/app/ml/clean.py
 +++ b/backend/app/ml/clean.py
-@@ -1,81 +1,25 @@
+@@ -1,82 +1,25 @@
  # text normalisation shared with training (A2 clean.py), so prediction sees text the same way
 -# 2.8 defence: undo look-alike letters and hidden characters before the text reaches the model
  
@@ -47,6 +47,7 @@ index a455334..8e90b7b 100644
 -    letters = [ch for ch in text if ch.isalpha()]
 -    latin = sum(_is_latin(ch) for ch in letters)
 -    foreign = sum(1 for ch in letters if not _is_latin(ch) and ch not in LOOKALIKES)
+-    # 90% Latin letters = an English text, so a whole look-alike word in it is a disguise, not a foreign word
 -    mostly_latin = latin and latin / (latin + foreign) >= 0.9
 -    changed = 0
 -
@@ -97,10 +98,10 @@ index a455334..8e90b7b 100644
  
  # personal / identifying strings (Wk 4: anonymise before modelling). They are swapped for a
 diff --git a/backend/app/ml/input_adapters.py b/backend/app/ml/input_adapters.py
-index 8682f7b..e691d11 100644
+index ca66761..116d4c1 100644
 --- a/backend/app/ml/input_adapters.py
 +++ b/backend/app/ml/input_adapters.py
-@@ -278,10 +278,7 @@ def load_input(source: str | bytes, kind: str = "paste") -> dict:
+@@ -280,10 +280,7 @@ def load_input(source: str | bytes, kind: str = "paste") -> dict:
  
      if looks_like_markdown(text):
          text, n = markdown_to_prose(text); notes += n; steps.append("markdown -> prose")
