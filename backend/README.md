@@ -209,8 +209,10 @@ check found no case of it changing a verdict.
 ## Recording "before"
 
 Both defences are shown failing without them and holding with them. The undefended version is
-kept as a patch, `security/baseline/undefended.patch`, applied on a separate `before-defences`
-branch so `main` never contains it. Step-by-step commands are in `security/README.md`.
+kept as a patch, `security/baseline/undefended.patch`, committed on the branch `demo/undefended`
+so `main` never contains it; the 2.8 one is `security/evasion/no_defence.patch` on
+`demo/no-evasion-defence`. Step-by-step commands for both are in the root README
+("Test the attacks and defences yourself") and in `security/README.md`.
 
 ## Generative AI statement
 

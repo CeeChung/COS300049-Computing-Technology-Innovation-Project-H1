@@ -23,6 +23,7 @@ Assignment 2. The score is a statistical estimate and is never proof on its own.
 | **2.7 Defence 1: Denial of service (Advanced)** | [Summary](#marked-security-work) · full measurements in [backend/README.md](backend/README.md#denial-of-service-advanced) |
 | **2.7 Defence 2: Unsafe file upload (Intermediate)** | [Summary](#marked-security-work) · full measurements in [backend/README.md](backend/README.md#unsafe-file-upload-intermediate) |
 | **2.8 Advanced security: Detection evasion** | [Summary](#marked-security-work) · full measurements in [backend/README.md](backend/README.md#advanced-security-28-detection-evasion) |
+| **Run every attack yourself, before and after** | [Test the attacks and defences yourself](#test-the-attacks-and-defences-yourself): step-by-step commands, with the branch for each run |
 | References and use of generative AI | [References](#references) · [Use of generative AI](#use-of-generative-ai) |
 
 ## Quick start
@@ -38,20 +39,25 @@ Run the back end and the front end in two separate terminals, from the repositor
 
 ### 1. Back end (terminal 1)
 
-Windows:
+Windows, from the repository root:
 
 ```bash
-cd backend
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 python -m nltk.downloader cmudict
+cd backend
 copy .env.example .env
 uvicorn app.main:app
 ```
 
 macOS / Linux: the same, but activate with `source venv/bin/activate` and copy with
 `cp .env.example .env`.
+
+The root `requirements.txt` installs every Python dependency at its exact version in one step:
+the back end's (`backend/requirements.txt`) and the model training's
+(`model-training/requirements.txt`, which adds only two packages). Only the back end's are needed
+to run the app.
 
 Wait for the log line saying the models are verified and loaded. The API is then at
 http://localhost:8000 and its interactive documentation at http://localhost:8000/docs. The server
@@ -300,7 +306,8 @@ model sees without changing what a person reads is the cheapest way to get a "hu
 ### Marked security work
 
 Every defence below was attacked before and after, with the scripts in `backend/security/`. The
-undefended code is tagged `before-defences` in git so the "before" runs can be repeated.
+undefended versions are the branches `demo/undefended` (2.7) and `demo/no-evasion-defence` (2.8),
+so the "before" runs can be repeated; see [Test the attacks and defences yourself](#test-the-attacks-and-defences-yourself).
 
 **2.7 Defence 1: Denial of service (Advanced).** Three layers:
 1. Cost caps before the expensive work: at most 20 PDF pages, 5 OCR pages and 12 megapixels,
@@ -332,6 +339,161 @@ other languages and scripts it showed its warning on 4 and changed 2 (Hebrew dir
 Greek letters listed in an English article), again with 0 verdicts changed. It does not stop
 paraphrasing.
 
+## Test the attacks and defences yourself
+
+Every marked defence can be attacked on your own machine: first on a version with the defence
+switched off, then on `main`. Only ever point these scripts at your own local server.
+
+### The three versions
+
+| Version | Git branch | Same version from the submitted ZIP (no git history) |
+|---|---|---|
+| Everything defended (final) | `main` | the ZIP as it is |
+| 2.7 undefended: no cost caps, no worker pool or queue, uploads saved under the sent name | `demo/undefended` | `git apply --ignore-whitespace backend/security/baseline/undefended.patch` |
+| 2.8 undefended: no look-alike or hidden-character cleaning | `demo/no-evasion-defence` | `git apply --ignore-whitespace backend/security/evasion/no_defence.patch` |
+
+Both branches are `main` with one of those patches applied and committed, so everything else
+(the front end, the attack scripts, the README) is identical. From the ZIP, undo a patch with the
+same command plus `-R` (`git apply -R --ignore-whitespace …`); `git apply` works outside a git
+repository too.
+
+### 0. Set up once
+
+Clone the repository, then follow [Quick start](#quick-start) on `main` and check the app works:
+
+```bash
+git clone https://github.com/CeeChung/COS300049-Computing-Technology-Innovation-Project-H1.git
+cd COS300049-Computing-Technology-Innovation-Project-H1
+```
+
+Then make the attack files, from `backend` with the venv active (Windows PowerShell; on
+macOS/Linux activate with `source venv/bin/activate`):
+
+```bash
+cd backend
+venv\Scripts\activate
+python security/dos/make_attack_files.py
+```
+
+`make_attack_files.py` writes the oversized test files (a 5-page and a 30-page scanned PDF, a
+60-page PDF and a 16-megapixel image) to `backend/security/dos/files/`. They are not in git, so
+they stay when you switch branches.
+
+Use three terminals: **Terminal 1** runs the server and **Terminal 2** runs the attacks, both in
+`backend` with the venv active. **Terminal 3** runs the front end only when you want to try an
+attack in the browser (`cd frontend`, `npm run dev`, then open http://localhost:5173). `git switch`
+works from inside `backend`, so Terminal 1 never has to leave it: stop the server (Ctrl + C),
+switch, and start it again with `uvicorn app.main:app --port 8000`. Never add `--reload`, which
+starts a second process.
+
+### 1. Denial of service (2.7, Advanced)
+
+**Before: Terminal 1 on `demo/undefended`**
+
+```bash
+git switch demo/undefended
+uvicorn app.main:app --port 8000
+```
+
+The log says `UNDEFENDED baseline: models loaded in the server process`. In Terminal 2:
+
+```bash
+powershell -ExecutionPolicy Bypass -File security/curl_demo.ps1 -Part dos
+```
+
+You should see:
+- `/health` checked every half second takes more than a second while a 5-page scan is read: the
+  whole server is blocked by one request.
+- The 60-page PDF, the 30-page scan and the 16-megapixel image are all accepted (`HTTP 200`).
+- 30 simultaneous checks are all accepted and queue up.
+
+**After: Terminal 1 on `main`** (Ctrl + C first)
+
+```bash
+git switch main
+uvicorn app.main:app --port 8000
+```
+
+Run the same command in Terminal 2. You should see `/health` answering in a few milliseconds
+during the scan, `HTTP 413` for the three oversized files in about 10 ms each, and the flood
+answered partly with `503 retry-after=5`, with `/health` still `200` straight after. If your
+machine is fast enough to answer every flood request, add `-Flood 50`.
+
+On macOS or Linux, run the same measurement without PowerShell:
+`python security/dos/dos_probe.py --label before` (and `--label after`), which repeats each test 3
+times. It overwrites the team's result files in `security/dos/results/`; `git checkout -- security`
+restores them.
+
+### 2. Unsafe file upload (2.7, Intermediate)
+
+**Before: Terminal 1 on `demo/undefended`** (switch and restart as in step 1). In Terminal 2:
+
+```bash
+powershell -ExecutionPolicy Bypass -File security/curl_demo.ps1 -Part upload
+```
+
+It sends an oversized file, a `../escaped_upload.txt` filename, executable bytes named
+`essay.pdf`, and the variations `..\`, `..%2f` and `report.pdf.exe`. You should see `HTTP/1.1 200 OK`
+for the crafted names and two red lines (the 3 MB file is still refused with `413`, because the 2 MB body limit is security hygiene, kept in every version): the file was written **outside** the upload folder, and
+the server stored the files under the names we chose. The script deletes the escaped marker file;
+also delete the stored files before switching back:
+
+```bash
+Remove-Item -Recurse -Force uploads        # macOS/Linux: rm -rf uploads
+```
+
+**After: Terminal 1 on `main`.** Run the same command. You should see `400 INVALID_FILENAME` for
+the traversal names, `415 CONTENT_TYPE_MISMATCH` for the fake PDF, `413` for the oversized file,
+`200` for the normal `note.txt`, and two green lines: nothing escaped and nothing was written to
+disk. Cross-platform alternative: `python security/upload/upload_attacks.py --label before` /
+`--label after`.
+
+### 3. Detection evasion (2.8, Advanced)
+
+Make the two demo texts once, in Terminal 2: an AI essay from our fixed test set, and the same
+essay with 20% of its letters swapped for Cyrillic look-alikes (the two look identical on screen):
+
+```bash
+python -c "import csv,sys; sys.path.insert(0,'security/evasion'); from attacks import apply_attack; r=next(x for x in csv.DictReader(open('security/evasion/data/selected.csv',encoding='utf-8')) if x['id']=='daigt_v2_0035994_63fd1d7bbe51'); open('demo_original.txt','w',encoding='utf-8').write(r['text']); open('demo_cyrillic.txt','w',encoding='utf-8').write(apply_attack('cyrillic',r['text'],0.2,0)[0])"
+```
+
+The check used in both runs sends each text to the API and prints the verdict, the probability and
+any warning:
+
+```bash
+python -c "import json,urllib.request as u; [print(f, '->', (lambda r: (r['verdict'], round(100*r['probability']), r['warnings']))(json.load(u.urlopen(u.Request('http://127.0.0.1:8000/api/v1/detect', json.dumps({'text': open(f, encoding='utf-8').read()}).encode(), {'Content-Type': 'application/json'}))))) for f in ('demo_original.txt', 'demo_cyrillic.txt')]"
+```
+
+**Before: Terminal 1 on `demo/no-evasion-defence`**
+
+```bash
+git switch demo/no-evasion-defence
+uvicorn app.main:app --port 8000
+```
+
+Run the check. You should see the original as `('ai', 99, [])` and the disguised copy as
+`('human', 30, …)`: the attack flips the verdict. Two more ways to see it:
+- **In the app** (Terminal 3): paste each file into the text box and press Check for AI. On
+  Windows, `Get-Content -Raw -Encoding UTF8 demo_cyrillic.txt | Set-Clipboard` copies it.
+- **Without a server:** `python security/evasion/baseline_check.py` shows Cyrillic, Greek, bidi
+  and mixed attacks reaching the model unchanged (`100%`).
+
+**After: Terminal 1 on `main`.** Restart the server and run the check again. The disguised copy is
+now `('ai', 99, ['202 disguised characters (look-alike letters or hidden formatting) were found and
+cleaned before scoring'])`, and `baseline_check.py` shows `0%` for every character attack.
+
+The full measurement (500 AI and 500 human texts, 4 strengths, 5 seeds, 100,000 requests per run,
+about 25 minutes each) is in [backend/security/evasion/README.md](backend/security/evasion/README.md).
+Delete the two demo texts when you finish: `Remove-Item demo_original.txt, demo_cyrillic.txt`.
+
+### 4. Back on `main`
+
+```bash
+git switch main
+git status              # clean: the attack files and demo texts are not tracked
+pytest                  # 50 tests, including one per attack and variation
+```
+
 ## Project structure
 
 ```
@@ -359,8 +521,10 @@ Each folder has its own README with more detail.
 
 ## Pinned dependencies
 
-Every version is pinned exactly, in `backend/requirements.txt` and in `frontend/package.json` with
-`frontend/package-lock.json` (install with `npm ci` so the lock file is used).
+Every version is pinned exactly. Python: the root `requirements.txt` installs everything in one
+command, by including `backend/requirements.txt` and `model-training/requirements.txt`, so each
+version is written in one place only. Node: `frontend/package.json` with `frontend/package-lock.json`,
+installed with `npm ci` so the lock file is used (pip cannot install front-end packages).
 
 | Back end | Version | Front end | Version |
 |---|---|---|---|

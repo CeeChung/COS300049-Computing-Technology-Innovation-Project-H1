@@ -22,15 +22,13 @@ not the 2.7 defence being measured.
 
 ## Commands (PowerShell, from the repo root)
 
-Commit or stash your own work first, the patch goes on its own branch.
+Commit or stash your own work first. The undefended version is the branch `demo/undefended`
+(`main` with `baseline/undefended.patch` applied); from the submitted ZIP, apply the patch instead.
 
 ### 1. Before
 
 ```powershell
-git switch -c before-defences
-git apply --ignore-whitespace backend/security/baseline/undefended.patch
-git commit -am "undefended baseline for security evidence"
-git tag before-defences
+git switch demo/undefended
 
 cd backend
 python security/dos/make_attack_files.py
@@ -92,7 +90,7 @@ ignores every `*.csv` from Assignment 2.
 
 The tutor asked for real execution, not charts alone, so record in this order for each defence:
 
-1. `curl_demo.ps1` on the `before-defences` branch: raw `HTTP/1.1 200 OK` for the crafted
+1. `curl_demo.ps1` on the `demo/undefended` branch: raw `HTTP/1.1 200 OK` for the crafted
    filename, `YES: escaped_upload.txt was written next to the app`, health checks taking
    seconds while the scan runs.
 2. The same script on `main`: `400 INVALID_FILENAME`, `415 CONTENT_TYPE_MISMATCH`, health
