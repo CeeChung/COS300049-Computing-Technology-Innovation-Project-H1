@@ -1,0 +1,20 @@
+# AI-Generated Text Detector: every Python dependency, pinned to an exact version
+# install everything with one command, from this folder (Python 3.12):
+#   pip install -r requirements.txt
+#   python -m nltk.downloader cmudict      (one-time download the readability features need)
+#
+# each part keeps its own list, included below, so a version is only ever written in one place.
+# the two lists share 17 packages, all pinned to the same version, so they install together.
+
+# back end (FastAPI app, model serving, DoS and upload defences, tests, attack scripts)
+# needed to run the web application
+-r backend/requirements.txt
+
+# model training (Assignment 2: data pipeline, training, evaluation, figures)
+# adds only datasketch and pytz; not needed to run the web application
+-r model-training/requirements.txt
+
+# front end (React): not installed by pip. Its exact versions are pinned in
+# frontend/package.json and frontend/package-lock.json; install them with:
+#   cd frontend
+#   npm ci

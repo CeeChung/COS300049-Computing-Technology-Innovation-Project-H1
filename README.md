@@ -366,12 +366,12 @@ git clone https://github.com/CeeChung/COS300049-Computing-Technology-Innovation-
 cd COS300049-Computing-Technology-Innovation-Project-H1
 ```
 
-Then make the attack files, from `backend` with the venv active (Windows PowerShell; on
-macOS/Linux activate with `source venv/bin/activate`):
+Then make the attack files, from the repository root (Windows PowerShell; on macOS/Linux
+activate with `source venv/bin/activate`):
 
 ```bash
-cd backend
 venv\Scripts\activate
+cd backend
 python security/dos/make_attack_files.py
 ```
 
