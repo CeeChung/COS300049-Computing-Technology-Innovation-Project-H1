@@ -293,7 +293,7 @@ names such as `../../app/main.py`.
 | Denial of service | **Yes, chosen** | One crafted file (a 300-page scan, a decompression-bomb image) costs us far more than it costs to send |
 | Unsafe file upload | **Yes, chosen** | We accept seven file types from anyone |
 | Missing rate limiting | Yes, partly covered | No per-client limit; the admission control caps total load but does not stop one client probing slowly |
-| Misconfiguration and vulnerable dependencies | Yes, hygiene only | Debug off, security headers set, `npm audit` clean; not one of our two marked defences |
+| Misconfiguration and vulnerable dependencies | Yes, hygiene only | Debug off, security headers set, `npm audit` and `pip-audit` clean; not one of our two marked defences |
 | Unsafe model loading | Yes, covered | Model files are SHA-256 checked at start-up, and the server refuses to load a mismatch |
 | SQL injection | No | No database; results are never stored |
 | Broken access control | No | No user accounts |
@@ -537,7 +537,7 @@ installed with `npm ci` so the lock file is used (pip cannot install front-end p
 | lightgbm | 4.7.0 | vitest | 5.0.5 |
 | pebble (worker pool) | 5.2.3 | @testing-library/react | 16.3.3 |
 
-`npm audit` reports 0 vulnerabilities.
+`npm audit` reports 0 vulnerabilities. `pip-audit` reports no known vulnerabilities in the Python requirements; its first run flagged pypdf, Pillow and nltk, which were upgraded to the fixed versions and retested.
 
 ## What does not work yet, and next steps
 

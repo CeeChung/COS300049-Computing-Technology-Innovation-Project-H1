@@ -13,7 +13,7 @@ joblib==1.6.0
 # data pipeline
 datasketch==2.0.0      # MinHash + LSH near-duplicate removal
 textstat==0.7.13       # readability features
-nltk==3.10.3           # cmudict for textstat (python -m nltk.downloader cmudict)
+nltk==3.10.4           # cmudict for textstat (python -m nltk.downloader cmudict)
 
 # models
 xgboost==3.4.1         # final document model (best validation F1)
@@ -21,9 +21,9 @@ lightgbm==4.7.0        # compared booster + sentence-window model
 
 # input layer: Word, PDF, images
 python-docx==1.2.0
-pypdf==6.19.0
+pypdf==6.21.4
 pypdfium2==5.13.0      # renders scanned PDF pages for OCR
-Pillow==12.3.0
+Pillow==13.0.0
 pytesseract==0.3.13    # OCR (needs the Tesseract program installed)
 rapidocr-onnxruntime==1.4.4   # OCR fallback, pip only
 reportlab==5.0.1       # input_experiment.py builds its test PDFs
